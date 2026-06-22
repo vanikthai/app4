@@ -1,0 +1,290 @@
+<!-- /// Page 5: Location -->
+
+<div class="wizard-page hidden">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+สถานที่จัดกิจกรรม (Location)
+</h3>
+
+<div class="grid gap-4">
+
+<textarea
+id="location"
+class="input w-full h-32
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-3 py-2
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+placeholder="Location"
+></textarea>
+
+<input
+id="google_map_url"
+placeholder="Google Map URL"
+class="input w-full
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-3 py-2
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+/>
+
+<div class="grid grid-cols-2 gap-4">
+
+<input
+id="location_lat"
+type="number"
+step="any"
+placeholder="Latitude"
+class="input
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-3 py-2
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+/>
+
+<input
+id="location_lng"
+type="number"
+step="any"
+placeholder="Longitude"
+class="input
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-3 py-2
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+/>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+const socket_page5 = window.APP_SOCKET;
+
+if(!socket_page5){
+  console.error("❌ APP_SOCKET not ready");
+  return;
+}
+
+/* ===============================
+GET DAILY ID FROM URL (FIXED)
+=============================== */
+
+function getDailyIdFromUrl(){
+
+  const parts = window.location.pathname
+    .split("/")
+    .filter(Boolean);
+
+  const id = parts[parts.length - 1];
+
+  const num = Number(id);
+
+  return isNaN(num) ? null : num;
+
+}
+
+const daily_id = getDailyIdFromUrl();
+
+console.log("🆔 page5 daily_id =", daily_id);
+
+
+/* ===============================
+DEBOUNCE CONTROL
+=============================== */
+
+let updateTimer = null;
+
+
+/* ===============================
+SAFE NUMBER PARSER
+=============================== */
+
+function parseNumber(value){
+
+  if(value === "" || value === null || value === undefined){
+    return null;
+  }
+
+  const num = Number(value);
+
+  return isNaN(num) ? null : num;
+
+}
+
+//===============================================================================================
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name?.trim() || null,
+    position: el.dataset.position?.trim() || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// CLEAN PAYLOAD (กัน undefined)
+// ===============================
+function cleanPayload(obj) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  if (!sender) {
+    console.warn("⚠️ sender missing in payload");
+  }
+
+  return {
+    ...cleanPayload(base),
+    ...(sender && { sender }),
+    updated_at: getUpdatedAt()
+  };
+
+}
+
+/* ===============================
+UPDATE PAGE5
+=============================== */
+function updatePage5(){
+
+  if(updateTimer){
+    clearTimeout(updateTimer);
+  }
+
+  updateTimer = setTimeout(()=>{
+
+    console.log("🔍 updatePage5 called");
+
+    if(!daily_id){
+      console.warn("⚠️ daily_id missing");
+      return;
+    }
+
+    const base = {
+
+      location: document.getElementById("location")?.value?.trim() || "",
+      google_map_url: document.getElementById("google_map_url")?.value?.trim() || "",
+      location_lat: parseNumber(document.getElementById("location_lat")?.value),
+      location_lng: parseNumber(document.getElementById("location_lng")?.value)
+
+    };
+
+    const payload = buildPayload(base);
+
+    console.log("📡 page5 update payload:", payload);
+
+    socket_page5.emit(
+      "schedule:page5",
+      {
+        daily_id,
+        payload
+      },
+      (res)=>{
+
+        console.log("📥 page5 result:", res);
+
+        if(res?.success){
+          console.log("✅ Page5 saved");
+        }else{
+          console.warn("❌ Page5 save error", res);
+        }
+
+      }
+    );
+
+  },300);
+
+}
+
+/* ===============================
+EVENT LISTENERS
+=============================== */
+
+document
+.getElementById("location")
+?.addEventListener("input", updatePage5);
+
+document
+.getElementById("google_map_url")
+?.addEventListener("input", updatePage5);
+
+document
+.getElementById("location_lat")
+?.addEventListener("input", updatePage5);
+
+document
+.getElementById("location_lng")
+?.addEventListener("input", updatePage5);
+
+});
+
+</script>

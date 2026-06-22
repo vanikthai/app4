@@ -1,0 +1,364 @@
+<% /*=====================================================USER FROM SESSION
+  (PASSPORT)=====================================================*/ const user=locals.user || { username: "Guest" ,
+  role: "guest" , profile_picture: "" }; const isLoggedIn=user.role !=="guest" ;
+  /*=====================================================AVATAR
+  HELPER=====================================================*/ function getAvatar(user){ if (user &&
+  user.profile_picture) { const path=user.profile_picture.replace(/^\/+/, "" ); return "/app4/app4/" + path; }
+  return "/app4/app4/images/default-user.png" ; } const avatar=getAvatar(user); %>
+
+  <nav class="bg-white dark:bg-gray-800 shadow px-4 py-3 border-b dark:border-gray-700">
+    <div class="grid grid-cols-3 items-center">
+
+      <!-- ================= LEFT ================= -->
+      <div class="flex items-center space-x-3">
+
+        <img src="<%= avatar %>" class="w-9 h-9 rounded-full border object-cover" />
+        <div class="hidden sm:flex flex-col leading-tight">
+          <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+            <%= user.username %>
+          </span>
+
+          <span class="text-xs text-blue-500 dark:text-blue-400 font-medium">
+            <%= user.role %>
+          </span>
+        </div>
+
+      </div>
+
+
+      <!-- ================= CENTER ================= -->
+<div class="flex justify-center items-center space-x-6 sm:space-x-12 text-xs font-medium">
+
+  <a href="/app4" class="flex flex-col items-center text-blue-600 hover:text-blue-700 transition">
+    <span class="text-lg">🏠</span>
+    <span class="hidden sm:block">หน้าแรก</span>
+  </a>
+<% const allowedRoles = ["user", "admin"]; %>
+<% if (locals.user && allowedRoles.includes(locals.user.role)) { %>
+  <a href="/app4/daily-schedule-viewer"
+     class="flex flex-col items-center text-green-600 hover:text-green-700 transition">
+    <span class="text-lg">📅</span>
+    <span class="hidden sm:block">ตารางงาน</span>
+  </a>
+<% } %>
+
+  <a href="/app4/daily-responsible-viewer"
+     class="flex flex-col items-center text-green-600 hover:text-green-700 transition">
+    <span class="text-lg">📊</span>
+    <span class="hidden sm:block">รายงาน</span>
+  </a>
+
+</div>
+
+
+      <!-- ================= RIGHT ================= -->
+
+      <div class="flex justify-end">
+        <button onclick="toggleDarkMode()" class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+          🌙
+        </button>
+        <div class="relative">
+      
+          <button id="userMenuBtn" class="p-2 rounded-full hover:bg-gray-100 transition">
+      
+            <svg class="w-6 h-6 text-gray-600 hover:text-gray-800 transition" fill="currentColor" viewBox="0 0 24 24">
+      
+              <path d="M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              <path d="M4 20v-1c0-3 4-5 8-5s8 2 8 5v1H4z" />
+      
+            </svg>
+      
+          </button>
+      
+          <div id="userMenu" data-role="<%= user.role %>" data-auth="<%= isLoggedIn %>"
+            class="absolute right-0 mt-2 w-60 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-md shadow-lg hidden z-50 text-sm">
+          </div>
+      
+        </div>
+      
+      </div>
+
+    </div>
+  </nav>
+
+
+  <script>
+
+    class UserDropdown {
+
+      constructor(buttonId, menuId, options = {}) {
+
+        this.button = document.getElementById(buttonId);
+        this.menu = document.getElementById(menuId);
+        this.role = options.role || "";
+        this.isAuth = options.isAuth === "true";
+
+        if (!this.button || !this.menu) return;
+
+        this.render();
+        this.init();
+
+      }
+
+
+      /* =====================================================
+      MENU ITEMS
+      ===================================================== */
+getMenuItems() {
+
+  const items = [
+
+     {
+      label: "🅿️ หน้าแรก",
+      href: "/app4",
+      class: "hover:bg-blue-50 text-blue-600"
+    },
+
+    {
+      label: "🌀 online",
+      href: "/app4/online",
+      class: "hover:bg-blue-50 text-blue-600"
+    },
+
+    {
+      label: "⚙️ ตั้งค่า",
+      href: "/app4/profile",
+      class: "hover:bg-blue-50 text-blue-600"
+    }
+
+  ];
+
+
+  /* ROLE HIERARCHY */
+
+  const canView = ["read_only","user","admin"].includes(this.role);
+  const canEdit = ["user","admin"].includes(this.role);
+  const isAdmin = this.role === "admin";
+
+
+  /* =====================================================
+  VIEWER PANEL
+  ===================================================== */
+
+  if (canView) {
+
+    items.push(
+      { divider: true },
+      { header: "Viewer Panel" },
+
+      {
+        label: "📊 รายงาน",
+        href: "/app4/daily-responsible-viewer",
+        class: "hover:bg-blue-50 text-blue-600"
+      }
+    );
+
+  }
+
+
+  /* =====================================================
+  USER PANEL
+  ===================================================== */
+
+  if (canEdit) {
+
+    items.push(
+      { divider: true },
+      { header: "User Panel" },
+
+      {
+        label: "➕ เพิ่มตารางงาน",
+        href: "/app4/daily-schedule/setup",
+        class: "hover:bg-purple-50 text-purple-600"
+      },
+
+      {
+        label: "👑 ประธานการประชุม",
+        href: "/app4/participants/view",
+        class: "hover:bg-blue-50 text-blue-600"
+      },
+
+      {
+        label: "👥 ผู้เข้าร่วม",
+        href: "/app4/chairpersons/view",
+        class: "hover:bg-blue-50 text-blue-600"
+      }
+    );
+
+  }
+
+
+  /* =====================================================
+  ADMIN PANEL
+  ===================================================== */
+
+  if (isAdmin) {
+
+    items.push(
+
+      { divider: true },
+      { header: "Admin Panel" },
+
+      {
+        label: "🔗 การติดต่อฐานข้อมูล",
+        href: "/app4/db/connect",
+        class: "hover:bg-purple-50 text-purple-600"
+      },
+
+      {
+        label: "🏭 หน่วยงาน",
+        href: "/app4/units/view",
+        class: "hover:bg-blue-50 text-blue-600"
+      },
+            {
+              label: "📑 ผู้ใช้งาน",
+              href: "/app4/users-page",
+              class: "hover:bg-green-50 text-green-600"
+              
+            }
+
+    );
+
+  }
+
+
+  /* =====================================================
+  AUTH MENU
+  ===================================================== */
+
+  items.push({ divider: true });
+
+  if (!this.isAuth) {
+
+    items.push(
+      {
+        label: "📝 ลงทะเบียน",
+        href: "/app4/register",
+        class: "hover:bg-purple-50 text-purple-600"
+      },
+      {
+        label: "🔑 ลงชื่อเข้าใช้",
+        href: "/app4/login",
+        class: "hover:bg-purple-50 text-purple-600"
+      }
+    );
+
+  } else {
+
+    items.push(
+      {
+        label: "🚪 ออกจากระบบ",
+        href: "/app4/logout",
+        class: "hover:bg-red-50 text-red-600 font-medium"
+      }
+    );
+
+  }
+
+  return items;
+
+}
+
+/* =====================================================
+      RENDER MENU
+      ===================================================== */
+
+      render() {
+
+        this.menu.innerHTML = "";
+
+        const items = this.getMenuItems();
+
+        items.forEach(item => {
+
+          if (item.divider) {
+
+            const div = document.createElement("div");
+            div.className = "border-t my-2";
+            this.menu.appendChild(div);
+            return;
+
+          }
+
+          if (item.header) {
+
+            const header = document.createElement("div");
+
+            header.className =
+              "px-4 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider";
+
+            header.textContent = item.header;
+
+            this.menu.appendChild(header);
+
+            return;
+
+          }
+
+          const a = document.createElement("a");
+
+          a.href = item.href;
+
+          a.className =
+            `block px-4 py-2 ${item.class}`;
+
+          a.textContent = item.label;
+
+          this.menu.appendChild(a);
+
+        });
+
+      }
+
+
+      /* =====================================================
+      DROPDOWN CONTROL
+      ===================================================== */
+
+      init() {
+
+        this.button.addEventListener("click", (e) => {
+
+          e.stopPropagation();
+          this.menu.classList.toggle("hidden");
+
+        });
+
+
+        document.addEventListener("click", (e) => {
+
+          if (!this.menu.contains(e.target) &&
+            !this.button.contains(e.target)) {
+
+            this.menu.classList.add("hidden");
+
+          }
+
+        });
+
+      }
+
+    }
+
+
+    /* =====================================================
+    INIT
+    ===================================================== */
+
+    document.addEventListener("DOMContentLoaded", () => {
+
+      const menu = document.getElementById("userMenu");
+
+      if (!menu) return;
+
+      const role = menu.dataset.role || "";
+      const auth = menu.dataset.auth || "false";
+
+      new UserDropdown("userMenuBtn", "userMenu", {
+        role,
+        isAuth: auth
+      });
+
+    });
+
+  </script>

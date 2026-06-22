@@ -1,0 +1,611 @@
+<!-- //================================
+participants.ejs
+//================================ -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow p-6">
+
+  <div class="flex justify-between items-center mb-6">
+
+    <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-100">
+      ประธานการประชุม
+    </h2>
+
+  </div>
+ 
+  <div class="flex gap-2 mb-6">
+    
+    <button onclick="openParticipantDialog()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition">
+      เพิ่ม
+    </button>
+    <input id="searchInput" type="text" placeholder="Search participants..." class="px-3 py-2 rounded
+           bg-white dark:bg-gray-700
+           border border-gray-300 dark:border-gray-600
+           text-gray-800 dark:text-gray-100
+           focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+  </div>
+
+  <!-- ========================= -->
+  <!-- DESKTOP TABLE -->
+  <!-- ========================= -->
+
+  <div class="hidden md:block overflow-x-auto">
+
+    <table class="min-w-full border border-gray-200 dark:border-gray-700 text-sm">
+
+      <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+
+        <tr>
+
+          <th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-left">
+            ชื่อ-นามสกุล
+          </th>
+
+          <th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-left">
+            ตำแหน่ง
+          </th>
+
+          <th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-center">
+            การดำเนินการ
+          </th>
+
+        </tr>
+
+      </thead>
+
+      <tbody id="participantsTable"
+        class="divide-y divide-gray-200 dark:divide-gray-700 text-gray-700 dark:text-gray-200">
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <!-- ========================= -->
+  <!-- MOBILE CARDS -->
+  <!-- ========================= -->
+
+  <div id="participantsCards" class="md:hidden space-y-3">
+
+    <div class="text-center text-gray-400 dark:text-gray-500 py-4">
+      Loading...
+    </div>
+
+  </div>
+
+</div>
+
+<!-- CONFIRM MODAL -->
+
+<div id="confirmModal" class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50">
+
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-96 p-6">
+
+    <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+      ยืนยันการลบ
+    </h3>
+
+    <p class="text-gray-600 dark:text-gray-300 mb-6">
+      ลบที่เลือก?
+    </p>
+
+    <div class="flex justify-end gap-3">
+
+      <button onclick="closeModal()"
+        class="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-400 dark:hover:bg-gray-600 transition">
+
+        ยกเลิก
+
+      </button>
+
+      <button id="confirmDeleteBtn" class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition">
+
+        ลบ
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- //==============================
+//dialog สำหรับเพิ่ม/แก้ไข
+//============================== -->
+
+<div id="dialog"
+class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+
+  <div class="bg-white dark:bg-gray-800 p-6 rounded-lg w-96">
+
+    <h2 class="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+      เพิ่ม / แก้ไขข้อมูล
+    </h2>
+
+    <input id="dialogName" type="text" placeholder="Name"
+    class="w-full mb-3 px-3 py-2 border rounded
+           dark:bg-gray-700 dark:text-white"/>
+
+    <input id="dialogPosition" type="text" placeholder="Position"
+    class="w-full mb-3 px-3 py-2 border rounded
+           dark:bg-gray-700 dark:text-white"/>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeDialog()"
+      class="px-4 py-2 bg-gray-400 text-white rounded">
+        ยกเลิก
+      </button>
+
+      <button onclick="saveData()"
+      class="px-4 py-2 bg-blue-600 text-white rounded">
+        บันทึก
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+
+  let participantDeleteId = null;
+  let editingParticipantId = null;
+
+  /* ===============================
+  LOAD DATA
+  =============================== */
+
+  async function loadParticipants() {
+
+    try {
+
+      const res = await fetch("/app4/participants");
+      const data = await res.json();
+
+      const rows = data.data || [];
+
+      renderTable(rows);
+      renderParticipantCards(rows);
+
+    } catch (err) {
+
+      console.error("Load error", err);
+
+    }
+
+  }
+
+  /* ===============================
+  RENDER TABLE
+  =============================== */
+
+  function renderTable(list) {
+
+    const table = document.getElementById("participantsTable");
+
+    table.innerHTML = "";
+
+    if (!list || list.length === 0) {
+
+      table.innerHTML = `
+<tr>
+<td colspan="3" class="text-center text-gray-400 py-4">
+No participants
+</td>
+</tr>
+`;
+
+      return;
+
+    }
+
+    list.forEach(item => {
+
+      const participants = Array.isArray(item.participants)
+        ? item.participants
+        : [item.participants];
+
+      participants.forEach(person => {
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+<td class="border px-3 py-2">${person?.name || ""}</td>
+<td class="border px-3 py-2">${person?.position || ""}</td>
+<td class="border px-3 py-2 text-center">
+
+<button
+onclick="openParticipantDialog(${item.id_participants}, '${person?.name || ""}', '${person?.position || ""}')"
+class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded mr-1">
+แก้ไข
+</button>
+
+<button
+onclick="deleteParticipant(${item.id_participants})"
+class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">
+ลบ
+</button>
+
+</td>
+`;
+
+        table.appendChild(row);
+
+      });
+
+    });
+
+  }
+
+  /* ===============================
+  EDIT
+  =============================== */
+editingParticipantId = null;
+function openParticipantDialog(id = null, name = "", position = "") {
+
+  editingParticipantId = id;
+
+  const nameInput = document.getElementById("dialogName");
+  const positionInput = document.getElementById("dialogPosition");
+
+  if (!nameInput || !positionInput) {
+    console.error("Dialog input not found");
+    return;
+  }
+
+  nameInput.value = name || "";
+  positionInput.value = position || "";
+
+  const dialog = document.getElementById("dialog");
+  dialog.classList.remove("hidden");
+  dialog.classList.add("flex");
+}
+
+/* ===============================
+  ADD / UPDATE
+  =============================== */
+
+  async function addParticipant() {
+
+    const name = document.getElementById("name").value.trim();
+    const position = document.getElementById("position").value.trim();
+
+    if (!name) {
+
+      alert("Name required");
+      return;
+
+    }
+
+    const payload = {
+
+      participants: [
+        {
+          name,
+          position
+        }
+      ]
+
+    };
+
+    try {
+
+      let res;
+
+      if (editingParticipantId) {
+
+        res = await fetch(`/app4/participants/${editingParticipantId}`, {
+
+          method: "PUT",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify(payload)
+
+        });
+
+      } else {
+
+        res = await fetch("/app4/participants", {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify(payload)
+
+        });
+
+      }
+
+      const data = await res.json();
+
+      if (data.success) {
+
+        editingParticipantId = null;
+
+        document.getElementById("name").value = "";
+        document.getElementById("position").value = "";
+
+        loadParticipants();
+
+      } else {
+
+        alert(data.message || "Save failed");
+
+      }
+
+    } catch (err) {
+
+      console.error("Insert/Update error:", err);
+      alert("Server error");
+
+    }
+
+  }
+
+  async function saveData() {
+
+  const name = document.getElementById("dialogName").value.trim();
+  const position = document.getElementById("dialogPosition").value.trim();
+
+  if (!name) {
+    alert("Name required");
+    return;
+  }
+
+  const payload = {
+    participants: [
+      { name, position }
+    ]
+  };
+
+  try {
+
+    let res;
+
+    if (editingParticipantId) {
+      // UPDATE
+      res = await fetch(`/app4/participants/${editingParticipantId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      // ADD
+      res = await fetch("/app4/participants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    const data = await res.json();
+
+    if (data.success) {
+      closeDialog();
+      editingParticipantId = null;
+      loadParticipants();
+    } else {
+      alert(data.message || "Save failed");
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Server error");
+  }
+}
+
+  /* ===============================
+  DELETE
+  =============================== */
+
+  function deleteParticipant(id) {
+
+    participantDeleteId = id;
+
+    const modal = document.getElementById("confirmModal");
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+
+  }
+  //==============================
+  // CONFIRM DELETE
+  //==============================
+  async function confirmDelete() {
+
+    try {
+
+      const res = await fetch(`/app4/participants/${participantDeleteId}`, {
+
+        method: "DELETE"
+
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+
+        loadParticipants();
+
+      } else {
+
+        alert("Delete failed");
+
+      }
+
+    } catch (err) {
+
+      console.error(err);
+
+    }
+
+    closeModal();
+
+  }
+  //==============================
+  // CLOSE MODAL
+  //==============================
+  function closeModal() {
+
+    const modal = document.getElementById("confirmModal");
+
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+
+  }
+
+  //==============================
+  // MOBILE CARD RENDER
+  //==============================
+  function renderParticipantCards(list) {
+
+    const container = document.getElementById("participantsCards");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!list || list.length === 0) {
+
+      container.innerHTML = `
+<div class="text-center text-gray-400 dark:text-gray-500">
+ไม่พบข้อมูล
+</div>
+`;
+
+      return;
+
+    }
+
+    list.forEach(item => {
+
+      const participants = Array.isArray(item.participants)
+        ? item.participants
+        : [item.participants];
+
+      participants.forEach(person => {
+
+        container.innerHTML += `
+
+<div
+data-id="${item.id_participants}"
+class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+${person?.name || ""}
+</div>
+
+<div class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+${person?.position || ""}
+</div>
+
+<div class="flex gap-2">
+
+<button
+onclick="openParticipantDialog(${item.id_participants}, '${person?.name || ""}', '${person?.position || ""}')"
+class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded text-xs">
+
+แก้ไข
+
+</button>
+
+<button
+onclick="deleteParticipant(${item.id_participants})"
+class="flex-1 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs">
+
+ลบ
+
+</button>
+
+</div>
+
+</div>
+
+`;
+
+      });
+
+    });
+
+  }
+
+//==============================
+// CLOSE DIALOG
+//==============================
+  function closeDialog() {
+  const dialog = document.getElementById("dialog");
+
+  if (!dialog) {
+    console.error("Dialog not found");
+    return;
+  }
+
+  dialog.classList.add("hidden");
+  dialog.classList.remove("flex");
+
+  // reset ค่า
+  const nameInput = document.getElementById("dialogName");
+  const positionInput = document.getElementById("dialogPosition");
+
+  if (nameInput) nameInput.value = "";
+  if (positionInput) positionInput.value = "";
+
+  // reset id
+  if (typeof editingParticipantId !== "undefined") {
+    editingParticipantId = null;
+  }
+}
+
+
+let originalParticipants = [];
+//==============================
+// SEARCH
+//==============================
+const searchInput = document.getElementById("searchInput");
+searchInput.addEventListener("input", async () => {
+
+  const keyword = searchInput.value.trim();
+
+  if (!keyword) {
+    loadParticipants();
+    return;
+  }
+
+  try {
+
+    const res = await fetch(`/app4/participants/search/${keyword}`);
+    const data = await res.json();
+
+    const rows = data.data || [];
+
+    renderTable(rows);
+    renderParticipantCards(rows);
+
+  } catch (err) {
+    console.error(err);
+  }
+
+});
+  
+  /* ===============================
+  INIT
+  =============================== */
+
+  window.onload = () => {
+
+    loadParticipants();
+
+    document
+      .getElementById("confirmDeleteBtn")
+      .onclick = confirmDelete;
+
+  };
+
+</script>

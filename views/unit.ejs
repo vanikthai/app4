@@ -1,0 +1,337 @@
+<!-- //================================
+// Unit Management View - views/unit.ejs
+//================================ -->
+
+<div class="max-w-6xl mx-auto p-6">
+
+<div class="flex justify-between items-center mb-6">
+
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
+หน่วยงาน (Units)
+</h1>
+
+</div>
+
+
+<!-- Create Unit -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow rounded-lg p-5 mb-6">
+
+<h2 class="text-lg font-semibold mb-3 text-gray-700 dark:text-gray-200">
+เพิ่มหน่วยงานใหม่ (Add New Unit)
+</h2>
+<div class="flex flex-col sm:flex-row gap-3">
+
+<input
+id="unitName"
+type="text"
+placeholder="Unit name"
+class="w-full sm:w-72 px-3 py-2 rounded
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+focus:outline-none focus:ring-2 focus:ring-green-500"
+<% if(!user || user.role !== "admin"){ %> disabled <% } %>
+/>
+
+<button
+onclick="createUnit()"
+class="w-full sm:w-auto
+bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition
+<% if(!user || user.role !== "admin"){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== "admin"){ %> disabled <% } %>
+>
+
+เพิ่มหน่วยงาน (Add Unit)
+
+</button>
+
+</div>
+
+</div>
+
+
+<!-- Unit Table -->
+
+<div class="hidden md:block bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow rounded-lg overflow-hidden">
+<table class="min-w-full text-sm text-gray-700 dark:text-gray-200">
+
+<thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+
+<tr>
+<th class="px-4 py-3 text-left">ID</th>
+<th class="px-4 py-3 text-left">หน่วยงาน</th>
+<th class="px-4 py-3 text-left">สถานะการประชุม</th>
+<th class="px-4 py-3 text-left">การดำเนินการ</th>
+</tr>
+
+</thead>
+
+<tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+
+<% if(units && units.length){ %>
+
+<% units.forEach(unit=> { %>
+
+<tr
+data-id="<%= unit.id_unit %>"
+data-unit="<%= unit.unit %>"
+data-meeting="<%= unit.in_meeting %>"
+class="hover:bg-gray-50 dark:hover:bg-gray-700"
+>
+
+<td class="px-4 py-2 font-medium">
+<%= unit.id_unit %>
+</td>
+
+<td class="px-4 py-2">
+<%= unit.unit %>
+</td>
+
+<td class="px-4 py-2">
+
+<% if(unit.in_meeting){ %>
+
+<span class="text-green-600 dark:text-green-400 font-semibold">
+✔️
+</span>
+
+<% } else { %>
+
+<span class="text-gray-500 dark:text-gray-400">
+❌
+</span>
+
+<% } %>
+
+</td>
+
+<td class="px-4 py-2 space-x-2">
+
+<button
+onclick="editUnit(this)"
+class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded transition
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+แก้ไข
+</button>
+
+<button
+onclick="toggleMeeting(this)"
+class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+เข้าประชุม
+</button>
+
+<button
+onclick="deleteUnit(this)"
+class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded transition
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+ลบ
+</button>
+
+</td>
+
+</tr>
+
+<% }) %>
+
+<% } else { %>
+
+<tr>
+
+<td colspan="4" class="text-center py-6 text-gray-500 dark:text-gray-400">
+ไม่พบหน่วยงาน
+</td>
+
+</tr>
+
+<% } %>
+
+</tbody>
+
+</table>
+
+
+</div>
+
+<!-- MOBILE CARDS -->
+
+<div class="md:hidden space-y-3 mt-4">
+
+<% if(units && units.length){ %>
+
+<% units.forEach(unit=> { %>
+
+<div
+data-id="<%= unit.id_unit %>"
+data-unit="<%= unit.unit %>"
+data-meeting="<%= unit.in_meeting %>"
+class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow">
+
+<div class="flex justify-between items-center mb-2">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+<%= unit.unit %>
+</div>
+
+<div class="text-sm">
+
+<% if(unit.in_meeting){ %>
+
+<span class="text-green-600 dark:text-green-400 font-semibold">
+✔️ ประชุม
+</span>
+
+<% } else { %>
+
+<span class="text-gray-500 dark:text-gray-400">
+❌ ไม่ประชุม
+</span>
+
+<% } %>
+
+</div>
+
+</div>
+
+<div class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+ID: <%= unit.id_unit %>
+</div>
+
+<div class="flex gap-2">
+
+<button
+onclick="editUnit(this)"
+class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded text-xs
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+แก้ไข
+</button>
+
+<button
+onclick="toggleMeeting(this)"
+class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+ประชุม
+</button>
+
+<button
+onclick="deleteUnit(this)"
+class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-xs
+<% if(!user || user.role !== 'admin'){ %> opacity-40 cursor-not-allowed <% } %>"
+<% if(!user || user.role !== 'admin'){ %> disabled <% } %>
+>
+ลบ
+</button>
+
+</div>
+
+</div>
+
+<% }) %>
+
+<% } else { %>
+
+<div class="text-center text-gray-500 dark:text-gray-400">
+ไม่พบหน่วยงาน
+</div>
+
+<% } %>
+
+</div>
+</div>
+
+
+<!-- Confirm Modal -->
+
+<div id="confirmModal"
+class="fixed inset-0 bg-black/40 dark:bg-black/60 hidden items-center justify-center z-50">
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-96 p-6">
+
+<h2 class="text-lg font-semibold mb-2 text-gray-800 dark:text-gray-100">
+ยืนยันการดำเนินการ (Confirm Action)
+</h2>
+
+<p id="confirmMessage" class="text-gray-600 dark:text-gray-300 mb-6"></p>
+
+<div class="flex justify-end gap-3">
+
+<button onclick="closeConfirm()"
+class="px-4 py-2 rounded border border-gray-300 dark:border-gray-600
+text-gray-700 dark:text-gray-200
+hover:bg-gray-100 dark:hover:bg-gray-700">
+
+ยกเลิก (Cancel)
+
+</button>
+
+<button id="confirmBtn"
+class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition">
+
+ยืนยัน (Confirm)
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Edit Unit Modal -->
+
+<div id="editUnitModal"
+class="fixed inset-0 hidden items-center justify-center bg-black/50 dark:bg-black/70">
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-96 p-6">
+
+<h2 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+แก้ไขหน่วยงาน (Edit Unit)
+</h2>
+
+<input
+id="editUnitInput"
+type="text"
+class="w-full rounded px-3 py-2 mb-4
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+/>
+
+<div class="flex justify-end gap-2">
+
+<button
+onclick="closeEditModal()"
+class="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-400 dark:hover:bg-gray-600">
+
+ยกเลิก (Cancel)
+
+</button>
+
+<button
+id="saveEditUnit"
+class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+
+บันทึก (Save)
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script type="module" src="/app4/app4/js/unit.js"></script>

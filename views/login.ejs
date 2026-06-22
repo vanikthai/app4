@@ -1,0 +1,186 @@
+<div id="login-container"></div>
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+function renderLogin() {
+
+  const container = document.getElementById("login-container");
+
+  if(!container){
+    console.error("login-container not found");
+    return;
+  }
+container.innerHTML = `
+<div class="flex items-center justify-center bg-gray-100 dark:bg-gray-900 ">
+
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 rounded shadow w-80">
+
+    <h2 class="text-xl font-bold mb-4 text-center text-gray-800 dark:text-gray-100">
+      Login
+    </h2>
+
+    <form id="loginForm" class="space-y-4">
+
+      <input
+        name="username"
+        placeholder="Username"
+        class="w-full px-3 py-2 rounded
+        bg-white dark:bg-gray-700
+        border border-gray-300 dark:border-gray-600
+        text-gray-800 dark:text-gray-100
+        focus:outline-none focus:ring-2 focus:ring-blue-500"
+        required />
+
+      <input
+        name="password"
+        type="password"
+        placeholder="Password"
+        class="w-full px-3 py-2 rounded
+        bg-white dark:bg-gray-700
+        border border-gray-300 dark:border-gray-600
+        text-gray-800 dark:text-gray-100
+        focus:outline-none focus:ring-2 focus:ring-blue-500"
+        required />
+
+      <button
+        id="loginButton"
+        type="submit"
+        class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+        Login
+      </button>
+
+    </form>
+
+    <div id="loginMessage" class="text-center mt-2 text-sm text-gray-700 dark:text-gray-300"></div>
+
+    <div id="socketStatus" class="text-center text-xs mt-2 text-gray-500 dark:text-gray-400"></div>
+
+    <div class="text-center mt-3">
+
+      <a 
+        href="/app4/register"
+        class="inline-block text-sm px-4 py-1.5
+        border border-green-500
+        text-green-600 dark:text-green-400
+        rounded
+        hover:bg-green-500 hover:text-white
+        transition duration-200">
+
+        สมัครสมาชิก
+
+      </a>
+
+    </div>
+
+  </div>
+
+</div>
+`;
+
+
+  const form = document.getElementById("loginForm");
+  const msg = document.getElementById("loginMessage");
+  const btn = document.getElementById("loginButton");
+
+  form.addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    msg.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Logging in...";
+
+    const formData = new FormData(form);
+
+    const data = {
+      username: formData.get("username"),
+      password: formData.get("password")
+    };
+
+    try {
+
+      const res = await fetch("/app4/users/login",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json"
+        },
+        credentials:"same-origin",
+        body:JSON.stringify(data)
+      });
+
+      const result = await res.json().catch(()=>null);
+
+      if(!res.ok || !result || !result.success){
+
+        msg.className = "text-red-500 text-sm mt-2";
+        msg.textContent = result?.message || "Login failed";
+
+        btn.disabled = false;
+        btn.textContent = "Login";
+        return;
+
+      }
+
+      msg.className = "text-green-500 text-sm mt-2";
+      msg.textContent = "Login success";
+
+      setTimeout(()=>{
+        window.location.href = "/app4/";
+      },800);
+
+    } catch(err){
+
+      console.error("Login error:",err);
+
+      msg.className = "text-red-500 text-sm mt-2";
+      msg.textContent = "Network error";
+
+      btn.disabled = false;
+      btn.textContent = "Login";
+
+    }
+
+  });
+
+  /**
+   * SOCKET INIT
+   */
+
+  const status = document.getElementById("socketStatus");
+
+  const socket = io({
+    path:"/app4/socket.io",
+    transports:["websocket"]
+  });
+
+  window.APP_SOCKET = socket;
+
+  socket.on("connect",()=>{
+    console.log("🔌 Socket connected:",socket.id);
+    status.textContent = "Socket connected";
+  });
+
+  socket.on("disconnect",()=>{
+    console.log("⚠️ Socket disconnected");
+    status.textContent = "Socket disconnected";
+  });
+
+  socket.on("connect_error",(err)=>{
+    console.log("❌ Socket connection error:",err);
+    status.textContent = "Socket error";
+  });
+
+  /**
+   * RECEIVE NOTIFICATION
+   */
+
+  socket.on("system:notify",(payload)=>{
+    console.log("🔔 Notification received:",payload);
+  });
+
+}
+
+renderLogin();
+
+</script>

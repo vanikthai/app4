@@ -1,0 +1,242 @@
+<!-- CSS -->
+<link rel="stylesheet" href="/app4/app4/css/dailySchedule.css">
+
+<div class="max-w-5xl mx-auto bg-white dark:bg-gray-800 shadow-xl rounded-2xl border border-gray-200 dark:border-gray-700 p-8">
+
+  <!-- HEADER -->
+
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100">
+      📅 ตารางกิจกรรมประจำวัน
+    </h2>
+  </div>
+
+  <!-- CREATE DAILY SCHEDULE -->
+
+  <div class="mb-6">
+    <button
+      type="button"
+      id="createDailyBtn"
+      class="px-5 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition duration-200">
+
+      + สร้างรายการใหม่
+
+    </button>
+  </div>
+
+  <!-- WIZARD CONTAINER -->
+
+  <div id="wizardContainer" class="hidden transition-all duration-300">
+
+<!-- STEP INDICATOR -->
+<%- include('partials/stepIndicator') %>
+
+<form id="scheduleForm">
+
+  <!-- hidden unit -->
+  <input type="hidden" id="id_unit" value="<%= id_unit %>">
+
+  <!-- hidden daily id -->
+  <input type="hidden" id="daily_id" value="<%= typeof daily_id !== 'undefined' ? daily_id : '' %>">
+
+  <!-- WIZARD PAGES -->
+  <%- include('DailySchedulePages/page1') %>
+  <%- include('DailySchedulePages/page2') %>
+  <%- include('DailySchedulePages/page3') %>
+  <%- include('DailySchedulePages/page4') %>
+  <%- include('DailySchedulePages/page5') %>
+  <%- include('DailySchedulePages/page6') %>
+  <%- include('DailySchedulePages/page7') %>
+  <%- include('DailySchedulePages/page8') %>
+  <%- include('DailySchedulePages/page9') %>
+
+  <!-- NAVIGATION BUTTON -->
+  <div class="flex flex-col md:flex-row justify-between gap-3 mt-10 pt-6 border-t border-gray-200 dark:border-gray-700">
+
+    <button
+      type="button"
+      onclick="prevStep()"
+      class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+
+      ← ย้อนกลับ
+
+    </button>
+
+    <button
+      type="button"
+      onclick="nextStep()"
+      class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition">
+
+      ต่อไป →
+
+    </button>
+
+    <button
+      id="finishBtn"
+      type="button"
+      onclick="finishWizard()"
+      class="px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition hidden">
+
+      ✓ บันทึกและเสร็จสิ้น
+
+    </button>
+
+  </div>
+
+</form>
+
+  </div>
+
+</div>
+
+<!-- JS -->
+<script src="/app4/app4/js/dailySchedule.js"></script>
+<script src="/app4/app4/js/multi-select-engine.js"></script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  const dailyInput = document.getElementById("daily_id");
+  const wizard = document.getElementById("wizardContainer");
+
+  if (dailyInput && dailyInput.value) {
+    wizard.classList.remove("hidden");
+  }
+
+});
+
+</script>
+
+<script>
+
+/* =========================
+CREATE DAILY SCHEDULE
+========================= */
+
+const createBtn = document.getElementById("createDailyBtn");
+
+if (createBtn) {
+  createBtn.addEventListener("click", createDailySchedule);
+}
+
+async function createDailySchedule() {
+
+  if (typeof clearWizard === "function") {
+    clearWizard();
+  }
+
+  localStorage.removeItem("wizard_step_reload");
+
+  try {
+
+    const idUnitInput = document.getElementById("id_unit");
+    const createBtn = document.getElementById("createBtn");
+    const dailyInput = document.getElementById("daily_id");
+
+    let id_unit = "";
+
+    if (idUnitInput && idUnitInput.value) {
+      id_unit = idUnitInput.value.trim();
+    } else {
+      id_unit = "<%= user?.id_unit || '' %>";
+    }
+
+    if (!id_unit) {
+      alert("ไม่พบ id_unit ของผู้ใช้");
+      return;
+    }
+
+    console.log("CREATE DAILY SCHEDULE → id_unit:", id_unit);
+
+    if (createBtn) {
+      createBtn.disabled = true;
+    }
+
+    const payload = {
+      id_unit: Number(id_unit)
+    };
+
+    const response = await fetch("/app4/daily-schedule", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+
+      alert(`Server error (${response.status})`);
+
+      if (createBtn) {
+        createBtn.disabled = false;
+      }
+
+      return;
+
+    }
+
+    const result = await response.json();
+
+    console.log("CREATE RESULT:", result);
+
+    let dailyId = null;
+
+    if (result?.data) {
+      dailyId = result.data.daily_id || result.data.id || null;
+    }
+
+    if (!result.success || !dailyId) {
+
+      alert(result.message || "ไม่สามารถสร้างรายการใหม่ได้");
+
+      if (createBtn) {
+        createBtn.disabled = false;
+      }
+
+      return;
+
+    }
+
+    console.log("new daily_id:", dailyId);
+
+    if (dailyInput) {
+      dailyInput.value = dailyId;
+    }
+
+    console.log("redirect edit:", dailyId);
+
+    window.location.href = `/app4/daily-schedule/edit/${dailyId}`;
+
+  } catch (error) {
+
+    console.error("createDailySchedule error:", error);
+
+    alert("Server error");
+
+    const createBtn = document.getElementById("createBtn");
+    if (createBtn) {
+      createBtn.disabled = false;
+    }
+
+  }
+
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  const dailyInput = document.getElementById("daily_id");
+  const createBtn = document.getElementById("createDailyBtn");
+
+  if (dailyInput && dailyInput.value && createBtn) {
+
+    createBtn.disabled = true;
+    createBtn.classList.add("opacity-50", "cursor-not-allowed");
+    createBtn.title = "ไม่สามารถสร้างรายการใหม่ขณะกำลังแก้ไขรายการ";
+
+  }
+
+});
+
+</script>

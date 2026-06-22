@@ -1,0 +1,216 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+<!-- Header -->
+
+<div class="flex items-center justify-between mb-6">
+
+<div>
+<h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
+Dashboard
+</h1>
+
+<p class="text-gray-500 dark:text-gray-400 text-sm">
+Welcome back, <span class="font-semibold"><%= user?.username || "-" %></span>
+</p>
+</div>
+
+<div class="flex items-center space-x-3">
+
+<img 
+src="<%= getAvatar(user) %>" 
+class="w-10 h-10 rounded-full border border-gray-300 dark:border-gray-600 object-cover">
+
+<div class="text-sm">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+<%= user?.username || "-" %>
+</div>
+
+<div class="text-gray-500 dark:text-gray-400 text-xs">
+Role: <%= user?.role || "-" %>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Dashboard Grid -->
+
+<div class="grid md:grid-cols-3 gap-6">
+
+<!-- Profile Card -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow p-6">
+
+<div class="flex flex-col items-center text-center">
+
+<img 
+src="<%= getAvatar(user) %>"
+class="w-24 h-24 rounded-full border border-gray-300 dark:border-gray-600 object-cover mb-4">
+
+<h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100">
+<%= user?.username || "-" %>
+</h3>
+
+<p class="text-gray-500 dark:text-gray-400 text-sm">
+User ID: <%= user?.id || "-" %>
+</p>
+
+<span class="mt-3 px-3 py-1 text-sm rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">
+<%= user?.role || "-" %>
+</span>
+
+</div>
+
+</div>
+
+
+<!-- Account Info -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow p-6">
+
+<h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-4">
+Account Information
+</h3>
+
+<div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+
+<div>
+<span class="font-medium text-gray-800 dark:text-gray-100">Username:</span>
+<%= user?.username || "-" %>
+</div>
+
+<div>
+<span class="font-medium text-gray-800 dark:text-gray-100">Role:</span>
+<%= user?.role || "-" %>
+</div>
+
+<div>
+<span class="font-medium text-gray-800 dark:text-gray-100">Created:</span>
+<%= user?.created_at || "-" %>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Socket Status -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow p-6">
+
+<h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-4">
+Realtime Connection
+</h3>
+
+<div class="text-sm text-gray-600 dark:text-gray-300 space-y-2">
+
+<div>
+Socket Status:
+<span id="socketStatus" class="font-semibold text-red-500">
+Disconnected
+</span>
+</div>
+
+<div>
+Socket ID:
+<span id="socketId" class="text-gray-800 dark:text-gray-100">
+-
+</span>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- Realtime Chat -->
+<!-- 
+<div class="mt-8 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow p-6">
+
+<h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-4">
+Realtime Chat
+</h3>
+
+<ul id="messages"
+class="space-y-2 mb-4 text-sm text-gray-700 dark:text-gray-200 max-h-60 overflow-y-auto"></ul>
+
+<form id="form" class="flex space-x-2">
+
+<input 
+id="input"
+autocomplete="off"
+placeholder="Type message..."
+class="flex-1 rounded px-3 py-2 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+<button
+class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+
+Send
+
+</button>
+
+</form>
+
+</div> -->
+
+
+<!-- USER DEBUG PANEL -->
+<!-- 
+<div class="mt-8 bg-gray-900 dark:bg-black text-green-400 text-xs rounded-xl p-4 overflow-auto ">
+
+<h3 class="text-white font-semibold mb-3">
+USER DEBUG DATA
+</h3>
+
+<pre><%= JSON.stringify(user, null, 2) %></pre>
+
+<div class="mt-3 text-yellow-300">
+Avatar Path: <%= getAvatar(user) %>
+</div>
+
+</div> -->
+
+</div>
+
+<script>
+
+const socket_main = io();
+
+const statusEl = document.getElementById("socketStatus");
+const idEl = document.getElementById("socketId");
+
+socket_main.on("connect", () => {
+
+  console.log("Socket connected:", socket_main.id);
+
+  statusEl.textContent = "Connected";
+  statusEl.classList.remove("text-red-500");
+  statusEl.classList.add("text-green-500");
+
+  idEl.textContent = socket_main.id;
+
+});
+
+socket_main.on("disconnect", () => {
+
+  console.log("Socket disconnected");
+
+  statusEl.textContent = "Disconnected";
+  statusEl.classList.remove("text-green-500");
+  statusEl.classList.add("text-red-500");
+
+  idEl.textContent = "-";
+
+});
+
+</script>

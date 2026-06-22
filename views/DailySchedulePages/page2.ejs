@@ -1,0 +1,182 @@
+<div class="wizard-page hidden">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+กิจกรรม
+</h3>
+
+<textarea
+id="activity"
+class="input w-full h-32 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+</textarea>
+
+</div>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+const socket_page2 = window.APP_SOCKET;
+
+if(!socket_page2){
+  console.error("❌ APP_SOCKET not ready");
+  return;
+}
+
+/* ===============================
+GET DAILY ID FROM URL
+=============================== */
+
+function getDailyIdFromUrl(){
+
+  const path = window.location.pathname;
+  const parts = path.split("/");
+
+  const id = parts[parts.length - 1];
+
+  return Number(id) || null;
+}
+
+const daily_id = getDailyIdFromUrl();
+
+console.log("🆔 page2 daily_id =", daily_id);
+
+//===============================================================================================
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name?.trim() || null,
+    position: el.dataset.position?.trim() || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// CLEAN PAYLOAD (กัน undefined)
+// ===============================
+function cleanPayload(obj) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  if (!sender) {
+    console.warn("⚠️ sender missing in payload");
+  }
+
+  return {
+    ...cleanPayload(base),
+    ...(sender && { sender }),
+    updated_at: getUpdatedAt()
+  };
+
+}
+
+/* ===============================
+UPDATE PAGE2
+=============================== */
+
+function updatePage2(){
+
+  console.log("🔍 updatePage2 called");
+
+  if(!daily_id){
+    console.warn("⚠️ daily_id missing");
+    return;
+  }
+
+  const base = {
+    activity: document.getElementById("activity")?.value
+  };
+
+  const payload = buildPayload(base);
+
+  console.log("📡 page2 update payload:", payload);
+
+  socket_page2.emit(
+    "schedule:page2",
+    {
+      daily_id,
+      payload
+    },
+    (res)=>{
+
+      if(res?.success){
+        console.log("✅ Page2 saved");
+      }else{
+        console.warn("❌ Page2 save error", res);
+      }
+
+    }
+  );
+
+}
+/* ===============================
+EVENT LISTENER
+=============================== */
+
+document
+.getElementById("activity")
+?.addEventListener("input", updatePage2);
+
+});
+
+</script>

@@ -1,0 +1,1106 @@
+<!-- /// ==============================
+// dailyScheduleViewer.ejs  
+// ============================== -->
+<div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+
+    <h4 class="text-xl font-semibold text-gray-800 dark:text-gray-100">
+        📅 ตารางกิจกรรมประจำวัน <%= user?.role %>
+    </h4>
+
+    <div class="flex justify-between items-center mb-4">
+
+        <div class="flex gap-3 items-center">
+
+            <select id="dateFilter" class="border border-gray-300 dark:border-gray-600
+                    bg-white dark:bg-gray-700
+                    text-gray-800 dark:text-gray-100
+                    rounded px-3 py-2 text-sm
+                    hover:bg-gray-50 dark:hover:bg-gray-600
+                    focus:outline-none focus:ring-2 focus:ring-blue-500
+                    transition">
+
+                <option value="">เลือกวันที่</option>
+
+            </select>
+
+            <% if (user?.role==="admin" ) { %>
+
+                <a href="/app4/daily-schedule/setup"
+                    class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-semibold transition">
+
+                    + เพิ่มข้อมูล
+
+                </a>
+
+                <% } %>
+
+        </div>
+
+    </div>
+
+    <!-- ========================= -->
+    <!-- DESKTOP TABLE -->
+    <!-- ========================= -->
+
+    <div class="hidden md:block overflow-x-auto overflow-y-visible">
+    <table class="w-full text-xs sm:text-sm border border-black border-collapse table-fixed">
+        <thead class="bg-cyan-600 text-white">
+            <tr>
+                <th class="w-[14%] px-2 py-3 text-center border border-black">Action / สถานะ</th>
+
+                <th class="w-[8%] px-2 py-3 text-center border border-black">วันที่</th>
+                <th class="w-[7%] px-2 py-3 text-center border border-black">เวลา</th>
+                <th class="w-[15%] px-2 py-3 text-left border border-black">การปฏิบัติ</th>
+                <th class="w-[12%] px-2 py-3 text-left border border-black">ผู้เข้าร่วม</th>
+                <th class="w-[10%] px-2 py-3 text-left border border-black">ประธาน</th>
+                <th class="w-[10%] px-2 py-3 text-left border border-black">สถานที่</th>
+                <th class="w-[12%] px-2 py-3 text-left border border-black">หน่วยรับผิดชอบ</th>
+                <th class="w-[10%] px-2 py-3 text-left border border-black">หมายเหตุ</th>
+                <th class="w-[10%] px-2 py-3 text-left border border-black">หน่วยเกี่ยวข้อง</th>
+            </tr>
+        </thead>
+
+        <tbody id="scheduleTable">
+            <tr>
+                <td colspan="10" class="text-center py-6 text-gray-400 border border-black">
+                    Loading schedule...
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+    <!-- ========================= -->
+    <!-- MOBILE CARD -->
+    <!-- ========================= -->
+
+    <div id="scheduleCards" class="md:hidden space-y-3">
+
+        <div
+            class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 text-center text-gray-400 dark:text-gray-300">
+
+            Loading schedule...
+
+        </div>
+
+    </div>
+
+</div>
+<!-- DELETE MODAL -->
+
+<div id="confirmModal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-40">
+
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-6 w-96">
+
+        <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+            ยืนยันการลบ
+        </h3>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-6">
+            คุณแน่ใจหรือไม่ว่าต้องการลบตารางนี้?
+        </p>
+
+        <div class="flex justify-end gap-3">
+
+            <button id="cancelDelete"
+                class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+                ยกเลิก
+            </button>
+
+            <button id="confirmDelete" class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition">
+                ลบ
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- COPY MODAL -->
+
+<div id="copyConfirmModal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-40 z-50">
+
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-6 w-96">
+
+        <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+            ยืนยันการคัดลอก
+        </h3>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-6">
+            ต้องการคัดลอก Schedule นี้หรือไม่?
+        </p>
+
+        <div class="flex justify-end gap-3">
+
+            <button id="cancelCopy"
+                class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+                ยกเลิก
+            </button>
+
+            <button id="confirmCopy" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+                คัดลอก
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- /// =============================
+// diilyScheduleViewer.js
+/// ============================= -->
+
+
+<script id="finalfix02">
+function toggleMenu(id) {
+    // ปิดอันอื่นก่อน
+    document.querySelectorAll('[id^="menu-"]').forEach(el => {
+        if (el.id !== `menu-${id}`) el.classList.add("hidden");
+    });
+
+    const menu = document.getElementById(`menu-${id}`);
+    menu.classList.toggle("hidden");
+}
+
+// คลิกข้างนอกแล้วปิด
+document.addEventListener("click", function (e) {
+    if (!e.target.closest('[onclick^="toggleMenu"]') && !e.target.closest('[id^="menu-"]')) {
+        document.querySelectorAll('[id^="menu-"]').forEach(el => el.classList.add("hidden"));
+    }
+});
+</script>
+
+
+<script>
+
+    console.log("📅 Daily Schedule Viewer loaded");
+
+    let socketio = null;
+    let deleteId = null;
+
+    const USER_UNIT_ID = "<%= user?.id_unit || '' %>";
+    const USER_ROLE = "<%= user?.role || '' %>";
+
+    /* ======================================
+    LOAD SCHEDULE
+    ====================================== */
+
+    function loadDailySchedule() {
+
+        if (!socketio) return;
+
+        socketio.emit("daily:list", {
+            id_unit: USER_UNIT_ID
+        });
+
+    }
+
+    /* ======================================
+    LOAD DATES
+    ====================================== */
+
+    function loadDates() {
+
+        if (!socketio) return;
+
+        socketio.emit("daily:dates", {
+            id_unit: USER_UNIT_ID
+        });
+
+    }
+
+//===============================================================================================
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name?.trim() || null,
+    position: el.dataset.position?.trim() || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// CLEAN PAYLOAD (กัน undefined)
+// ===============================
+function cleanPayload(obj) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  if (!sender) {
+    console.warn("⚠️ sender missing in payload");
+    return null; // ✅ กันพังตั้งแต่ต้นทาง
+  }
+
+  return {
+    ...cleanPayload(base),
+    sender: {
+      ...sender,
+      timestamp: Date.now() // ✅ ไว้ sort ฝั่ง frontend
+    },
+    updated_at: new Date().toISOString() // ✅ ใช้กับ backend
+  };
+
+}
+ 
+/* ======================================
+    CHANGE STATUS UPDATE REALTIME
+    ====================================== */
+function changeStatus(id, status) {
+
+    const row = document.getElementById(`row-${id}`);
+    if (!row) return;
+
+    // 🔥 ลบทุกสถานะก่อน (รวม dark)
+    row.classList.remove(
+        "bg-yellow-100",
+        "bg-yellow-900/50",
+        "bg-red-50",
+        "bg-red-900/40"
+    );
+
+    // ✅ เพิ่มตามสถานะ (เหมือน render)
+    if (status === "เลื่อน") {
+        row.classList.add("bg-yellow-100", "dark:bg-yellow-900/50");
+    }
+
+    if (status === "ยกเลิก") {
+        row.classList.add("bg-red-50", "dark:bg-red-900/40");
+    }
+
+    // ยิง socket ต่อ (ของเดิม)
+    socket.emit("schedule:update_status", {
+        id,
+        payload: buildPayload({ status })
+    });
+
+}
+ 
+/* ======================================
+    FORMAT DATE
+    ====================================== */
+    function formatThaiDate(dateStr) {
+
+        if (!dateStr) return "-";
+
+        const date = new Date(dateStr);
+
+        const months = [
+            "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+            "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+        ];
+
+        const day = date.getDate();
+        const month = date.getMonth();
+        const year = date.getFullYear() + 543;
+
+        const thaiYear = year.toString().slice(-2);
+
+        return `${day} ${months[month]} ${thaiYear}`;
+    }
+    /* ======================================
+        FORMAT TIME
+        ====================================== */
+
+    function formatTimeHHMM(timeStr) {
+
+        if (!timeStr) return "-";
+
+        const parts = timeStr.split(":");
+
+        return `${parts[0]}${parts[1]}`;
+
+    }
+
+    /* ======================================
+    RENDER LIST
+    ====================================== */
+
+    function renderList(data) {
+
+        if (!data) return "-";
+
+        try {
+
+            const arr = typeof data === "string"
+                ? JSON.parse(data)
+                : data;
+
+            if (!Array.isArray(arr)) return "-";
+
+            return `
+                    <ul class="list-disc pl-5 space-y-1">
+                    ${arr.map(i => {
+
+                const name = i.name || i.unit || i.id_unit || "";
+                const position = i.position || "";
+
+                return `
+                    <li>
+                    ${name}
+                    ${position ? `<br/><span class="text-xs text-gray-500"> ${position}</span>` : ""}
+                    </li>
+                    `;
+
+            }).join("")}
+                    </ul>
+                    `;
+
+        } catch (e) {
+
+            return "-";
+
+        }
+
+    }
+
+
+/// ======================================
+// RENDER SCHEDULES table
+/// ======================================
+  function renderSchedules(rows) {
+
+    const table = document.getElementById("scheduleTable");
+
+    if (!rows || rows.length === 0) {
+        table.innerHTML = `
+        <tr>
+            <td colspan="10" class="border border-gray-300 text-center py-6 text-gray-400">
+                ไม่พบตารางกิจกรรมสำหรับวันที่เลือก
+            </td>
+        </tr>
+    `;
+        return;
+    }
+
+    table.innerHTML = "";
+
+    rows.forEach(item => {
+
+        const row = document.createElement("tr");
+
+        row.className = "border border-gray-300 align-top hover:bg-gray-50 dark:hover:bg-gray-700 transition";
+        row.id = `row-${item.daily_id}`;
+
+        if (item.status === "เลื่อน")
+            row.classList.add("bg-yellow-100", "dark:bg-yellow-900/50");
+
+        if (item.status === "ยกเลิก")
+            row.classList.add("bg-red-50", "dark:bg-red-900/40");
+
+        row.innerHTML = `
+
+        <!-- ✅ Action + Status รวมกัน -->
+                <td class="border border-gray-300 px-2 py-3 text-left space-y-2 relative">
+
+                    ${["admin", "user"].includes(USER_ROLE)
+                        ? `
+                        <select onchange="changeStatus(${item.daily_id},this.value)"
+                            class="w-full border border-gray-300 dark:border-gray-600
+                            bg-white dark:bg-gray-700
+                            text-gray-800 dark:text-gray-100
+                            rounded px-2 py-1 text-xs">
+                            <option value="pending" ${item.status === "pending" ? "selected" : ""}>รอดำเนินการ</option>
+                            <option value="เลื่อน" ${item.status === "เลื่อน" ? "selected" : ""}>เลื่อน</option>
+                            <option value="ยกเลิก" ${item.status === "ยกเลิก" ? "selected" : ""}>ยกเลิก</option>
+                            <option value="daily" ${item.status === "daily" ? "selected" : ""}>ประจำวัน</option>
+                        </select>
+                        `
+                        : `<div class="text-xs">${item.status || "-"}</div>`}
+
+                    ${["admin", "user"].includes(USER_ROLE)
+                        ? `
+                        <div class="relative inline-block w-full">
+                            <button onclick="toggleMenu(${item.daily_id})"
+                                class="bg-gray-500 text-white px-2 py-1 rounded hover:bg-gray-600 text-xs w-full">
+                                ⋮ จัดการ
+                            </button>
+
+                            <div id="menu-${item.daily_id}"
+                                class="hidden absolute left-0 top-full mt-1 w-32
+                                bg-white dark:bg-gray-800
+                                border border-gray-300 dark:border-gray-600
+                                rounded shadow-lg z-[9999]">
+
+                                <button onclick="openCopyConfirm(${item.daily_id})"
+                                    class="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    ©️ คัดลอก
+                                </button>
+
+                                <a href="/app4/daily-schedule/edit/${item.daily_id}"
+                                    class="block px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    📃 แก้ไข
+                                </a>
+
+                                <button onclick="openDeleteConfirm(${item.daily_id})"
+                                    class="block w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    🗑️ ลบ
+                                </button>
+                            </div>
+                        </div>
+                        `
+                        : ""}
+                </td>
+
+
+        <td class="border border-gray-300 px-4 py-3 text-center whitespace-nowrap">
+            ${formatThaiDate(item.schedule_date)}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3 text-center font-semibold">
+            ${formatTimeHHMM(item.schedule_time)}
+            ${item.move_time && item.move_time !== "00:00:00"
+                ? `<div class="text-red-600 text-xs mt-1">
+                เวลาออก ${formatTimeHHMM(item.move_time)}
+            </div>`
+                : ""}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${item.activity || "-"}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${renderList(item.chairpersons)}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${renderList(item.participants)}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            <div>${item.location || "-"}</div>
+            ${item.dress_code
+                ? `<div class="text-red-500 text-xs mt-1">
+                การแต่งกาย : ${item.dress_code}
+            </div>`
+                : ""}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${renderList(item.responsible_departments)}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${item.remark || "-"}
+        </td>
+
+        <td class="border border-gray-300 px-4 py-3">
+            ${renderList(item.related_departments)}
+        </td>
+        `;
+
+        table.appendChild(row);
+    });
+}
+    
+
+/* ======================================
+         RENDER MOBILE CARDS
+  ====================================== */
+
+    function renderScheduleCards(rows) {
+
+        const container = document.getElementById("scheduleCards");
+
+        if (!container) return;
+
+        container.innerHTML = "";
+
+        if (!rows || rows.length === 0) {
+
+            container.innerHTML += `
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow space-y-2">
+
+<div class="flex justify-between items-center">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+${formatThaiDate(item.schedule_date)}
+</div>
+
+<div class="text-sm text-gray-500">
+${formatTimeHHMM(item.schedule_time)}
+</div>
+
+</div>
+
+<div class="text-sm text-gray-700 dark:text-gray-300">
+${item.activity || "-"}
+</div>
+
+<div class="text-xs text-gray-500 dark:text-gray-400">
+📍 ${item.location || "-"}
+</div>
+
+<div class="text-xs text-gray-500 dark:text-gray-400">
+👑 ${renderList(item.chairpersons)}
+</div>
+
+<div class="text-xs text-gray-500 dark:text-gray-400">
+👥 ${renderList(item.participants)}
+</div>
+
+<!-- STATUS -->
+
+<div class="pt-2 border-t border-gray-200 dark:border-gray-700">
+
+${["admin", "user"].includes(USER_ROLE)
+                    ? `
+<select onchange="changeStatus(${item.daily_id},this.value)"
+class="w-full
+border border-gray-300 dark:border-gray-600
+bg-white dark:bg-gray-700
+text-gray-800 dark:text-gray-100
+rounded px-2 py-2 text-sm
+focus:outline-none focus:ring-1 focus:ring-blue-500">
+
+<option value="pending" ${item.status === "pending" ? "selected" : ""}>รอดำเนินการ</option>
+<option value="เลื่อน" ${item.status === "เลื่อน" ? "selected" : ""}>เลื่อน</option>
+<option value="ยกเลิก" ${item.status === "ยกเลิก" ? "selected" : ""}>ยกเลิก</option>
+<option value="daily" ${item.status === "daily" ? "selected" : ""}>ประจำวัน</option>
+
+</select>
+`
+                    : `<div class="text-sm text-gray-500">${item.status || "-"}</div>`}
+
+</div>
+
+</div>
+`;
+
+            return;
+        }
+
+        rows.forEach(item => {
+
+            container.innerHTML += `
+<div class="bg-white dark:bg-gray-800 border-4 border-gray-400 dark:border-gray-500 rounded-lg p-4 shadow space-y-3">
+<div class="flex justify-between items-center">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+${formatThaiDate(item.schedule_date)}
+</div>
+
+<div class="text-lg font-medium text-gray-700 dark:text-gray-200">
+  ${formatTimeHHMM(item.schedule_time)}
+</div>
+
+</div>
+<div class="text-sm text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg p-3 bg-gray-50 dark:bg-gray-800 min-h-[80px]">
+  ${item.activity || "-"}
+</div>
+
+<div class="text-sm text-gray-500 dark:text-gray-400 border-b border-gray-300 dark:border-gray-600 pb-1">
+  📍 ${item.location || "-"}  
+  ${item.dress_code
+                    ? `<div class="text-red-500 text-xs mt-1">
+        การแต่งกาย : ${item.dress_code}
+      </div>`
+                    : ""}
+</div>
+<div class="text-sm text-gray-500 dark:text-gray-400 border-b border-yellow-400 pb-1">
+  👑 ประธาน ${renderList(item.chairpersons)}
+</div>
+
+<div class="text-sm text-gray-500 dark:text-gray-400 border-b border-blue-400 pb-1">
+  👥 ผู้เข้าร่วม ${renderList(item.participants)}
+</div>
+
+<div class="text-sm text-gray-500 dark:text-gray-400 border-b border-green-400 pb-1">
+  📑 หมายเหตุ ${renderList(item.remark)}
+</div>
+
+<!-- STATUS -->
+
+<div class="pt-2 border-t border-gray-200 dark:border-gray-700">
+
+${["admin", "user"].includes(USER_ROLE)
+                    ? `
+<select onchange="changeStatus(${item.daily_id},this.value)"
+class="w-full
+border border-gray-300 dark:border-gray-600
+bg-white dark:bg-gray-700
+text-gray-800 dark:text-gray-100
+rounded px-2 py-2 text-sm">
+
+<option value="pending" ${item.status === "pending" ? "selected" : ""}>รอดำเนินการ</option>
+<option value="เลื่อน" ${item.status === "เลื่อน" ? "selected" : ""}>เลื่อน</option>
+<option value="ยกเลิก" ${item.status === "ยกเลิก" ? "selected" : ""}>ยกเลิก</option>
+<option value="daily" ${item.status === "daily" ? "selected" : ""}>ประจำวัน</option>
+
+</select>
+`
+                    : `<div class="text-sm text-gray-500">${item.status || "-"}</div>`}
+
+</div>
+
+<!-- ACTION -->
+
+${["admin", "user"].includes(USER_ROLE)
+                    ? `
+<div class="flex gap-2 pt-2">
+
+<button onclick="openCopyConfirm(${item.daily_id})"
+class="flex-1 bg-blue-500 text-white px-3 py-2 rounded text-xs">
+คัดลอก
+</button>
+
+<a href="/app4/daily-schedule/edit/${item.daily_id}"
+class="flex-1 bg-gray-500 text-white px-3 py-2 rounded text-xs text-center">
+แก้ไข
+</a>
+
+<button onclick="openDeleteConfirm(${item.daily_id})"
+class="flex-1 bg-red-500 text-white px-3 py-2 rounded text-xs">
+ลบ
+</button>
+
+</div>
+`
+                    : ""}
+
+</div>
+`;
+
+        });
+
+
+    }
+
+    /* ======================================
+    DATE FILTER
+    ====================================== */
+    document.getElementById("dateFilter")
+        ?.addEventListener("change", (e) => {
+
+            let date = e.target.value;
+
+            if (!date) {
+
+                loadDailySchedule();
+                return;
+
+            }
+
+            /* FIX DATE FORMAT → YYYY-MM-DD */
+
+            if (date.includes("T")) {
+                date = date.split("T")[0];
+            }
+
+            socketio.emit("daily:byDate", {
+                id_unit: USER_UNIT_ID,
+                schedule_date: date
+            });
+
+        });
+    /* ======================================
+    SOCKET READY
+    ====================================== */
+
+    window.addEventListener("socketReady", () => {
+
+        socketio = window.APP_SOCKET;
+
+        if (!socketio) {
+
+            console.error("❌ socket not ready");
+            return;
+
+        }
+
+        console.log("🔌 socket ready:", socketio.id);
+
+        loadDates();
+        loadDailySchedule();
+
+        /* dates */
+
+        socketio.on("daily:dates", (rows) => {
+
+            const select = document.getElementById("dateFilter");
+
+            select.innerHTML = `<option value="">เลือกวันที่</option>`;
+
+            rows.forEach(d => {
+
+                const opt = document.createElement("option");
+
+                opt.value = d.value;
+                opt.textContent = d.label;
+
+                select.appendChild(opt);
+
+            });
+
+        });
+
+        /* list */
+
+        socketio.on("daily:list", (rows) => {
+
+            renderSchedules(rows);
+            renderScheduleCards(rows);
+        });
+
+        /* by date */
+
+        socketio.on("daily:byDate", (rows) => {
+
+            renderSchedules(rows);
+            renderScheduleCards(rows);
+        });
+
+        /* realtime reload */
+
+        socketio.on("daily:reload", () => {
+
+            loadDailySchedule();
+
+        });
+
+        const socket = io(); // หรือ io("http://localhost:xxxx")
+
+        // ✅ ฟัง event อัพเดทสถานะจาก server แล้วอัพเดทในตารางทันที
+     socket.on("schedule:update_status", (data) => {
+            console.log("✅ handle update_status:", data);
+
+            const { id, status } = data;
+
+            updateRowUI(id, status);
+        });
+
+        /* realtime delete */
+
+        socketio.on("schedule:delete", (data) => {
+
+            console.log("🗑 schedule deleted:", data);
+
+            const row = document.getElementById(`row-${data.id}`);
+
+            if (row) {
+                row.remove();
+            }
+
+        });
+
+    });
+    /// ======================================
+    // DELETE SCHEDULE (REALTIME SAFE)  
+    /// ======================================
+
+    function openDeleteConfirm(id) {
+
+        deleteId = id;
+
+        const modal = document.getElementById("confirmModal");
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+    }
+    //=================================
+    // Open delete confirmation modal
+    //=================================
+    function openDeleteConfirm(id) {
+
+        deleteId = id;
+
+        const modal = document.getElementById("confirmModal");
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+    }
+    // ======================================
+    // Cancel delete action 
+    // ======================================
+    document.getElementById("cancelDelete").onclick = () => {
+
+        const modal = document.getElementById("confirmModal");
+
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+
+        deleteId = null;
+
+    };
+    // ======================================
+    // Confirm delete action
+    // ======================================
+
+    document.getElementById("confirmDelete")
+        .addEventListener("click", () => {
+
+            if (!deleteId) return;
+
+            socketio.emit("schedule:delete", {
+                id: deleteId
+            });
+
+            /* remove DOM immediately */
+
+            const row = document.getElementById(`row-${deleteId}`);
+
+            if (row) {
+                row.remove();
+            }
+
+            const modal = document.getElementById("confirmModal");
+
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+
+            deleteId = null;
+
+        });
+
+    /* ======================================
+    COPY SCHEDULE (REALTIME SAFE)
+    ====================================== */
+    function copySchedule(id) {
+
+        if (!socketio) {
+
+            console.error("❌ socket not ready");
+
+            alert("Socket connection not ready");
+
+            return;
+
+        }
+
+        if (!id) {
+
+            console.error("❌ invalid schedule id");
+
+            return;
+
+        }
+
+        console.log("📄 Copy schedule:", id);
+
+        socketio.emit(
+            "schedule:copy",
+            { id },
+            (res) => {
+
+                console.log("📦 copy result:", res);
+
+                if (!res || !res.success) {
+
+                    alert("Copy schedule failed");
+
+                    return;
+
+                }
+
+                const newId =
+                    res?.data?.new_daily_id ||
+                    res?.data?.daily_id ||
+                    null;
+
+                if (!newId) {
+
+                    console.warn("⚠️ new daily_id not returned");
+
+                    return;
+
+                }
+
+                console.log("✅ copy success → new id:", newId);
+
+                /* refresh viewer realtime */
+
+                loadDailySchedule();
+
+                /* delay redirect to allow socket update */
+
+                setTimeout(() => {
+
+                    console.log("➡️ redirect edit:", newId);
+
+                    window.location.href =
+                        `/app4/daily-schedule/edit/${newId}`;
+
+                }, 300);
+
+            }
+        );
+
+    }
+    let copyId = null;
+    // Open copy confirmation modal
+    function openCopyConfirm(id) {
+
+        copyId = id;
+
+        const modal = document.getElementById("copyConfirmModal");
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+    }
+    // Cancel copy action
+    document.getElementById("cancelCopy").onclick = () => {
+
+        const modal = document.getElementById("copyConfirmModal");
+
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+
+        copyId = null;
+
+    };
+    // Confirm copy action
+    document.getElementById("confirmCopy").onclick = () => {
+
+        if (!copyId) return;
+
+        const modal = document.getElementById("copyConfirmModal");
+
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+
+        copySchedule(copyId);
+
+    };
+    // Toggle action menu
+    function toggleMenu(id) {
+        const menu = document.getElementById(`menu-${id}`);
+        if (!menu) return;
+
+        // ปิดเมนูอื่นก่อน
+        document.querySelectorAll("[id^='menu-']").forEach(m => {
+            if (m !== menu) m.classList.add("hidden");
+        });
+
+        // toggle menu ปัจจุบัน
+        menu.classList.toggle("hidden");
+    }
+    // ปิดเมนูเมื่อคลิกนอกพื้นที่
+    document.addEventListener("click", function (e) {
+        const isButton = e.target.closest("[onclick^='toggleMenu']");
+        const isMenu = e.target.closest("[id^='menu-']");
+
+        if (!isButton && !isMenu) {
+            document.querySelectorAll("[id^='menu-']").forEach(menu => {
+                menu.classList.add("hidden");
+            });
+        }
+    });
+    // Close menus when clicking outside    
+    document.addEventListener("click", function (e) {
+
+        if (!e.target.closest(".inline-block")) {
+            document.querySelectorAll("[id^='menu-']").forEach(m => {
+                m.classList.add("hidden");
+            });
+        }
+
+    });
+
+// ✅ ฟังก์ชันอัพเดท UI สถานะ (ใช้กับ realtime)
+function updateRowUI(id, status) {
+    const row = document.getElementById(`row-${id}`);
+    if (!row) {
+        console.warn("❌ row not found:", id);
+        return;
+    }
+
+    row.classList.remove(
+        "bg-yellow-100",
+        "bg-yellow-900/50",
+        "bg-red-50",
+        "bg-red-900/40"
+    );
+
+    if (status === "เลื่อน") {
+        row.classList.add("bg-yellow-100", "dark:bg-yellow-900/50");
+    }
+
+    if (status === "ยกเลิก") {
+        row.classList.add("bg-red-50", "dark:bg-red-900/40");
+    }
+
+    // ✅ เพิ่มอันนี้ (ของคุณยังไม่มี)
+    if (status === "daily") {
+        row.classList.add("bg-green-50", "dark:bg-green-900/40");
+    }
+}
+// ฟังก์ชันเปลี่ยนสถานะและอัพเดท UI ทันที
+function changeStatus(id, status) {
+
+    // ✅ เปลี่ยน UI ก่อน
+    updateRowUI(id, status);
+
+    // ✅ แล้วค่อยยิง socket
+    socket.emit("schedule:update_status", {
+        id,
+        payload: buildPayload({ status })
+    });
+}
+
+</script>

@@ -1,0 +1,313 @@
+<div class="wizard-page">
+
+  <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+    วันเวลาดำเนินกิจกรรม
+  </h3>
+
+  <!-- DEBUG DAILY ID -->
+  <div
+    class="mb-4 p-3 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded text-gray-800 dark:text-gray-100">
+    <strong>Daily ID (from URL):</strong>
+    <span id="daily_id_display">loading...</span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        วันที่ดำเนินกิจกรรม
+      </label>
+
+      <input type="date" id="schedule_date"
+        class="input bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        เวลาดำเนินกิจกรรม
+      </label>
+
+      <input type="time" id="schedule_time"
+        class="input bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        เวลาเคลื่อนย้าย
+      </label>
+
+      <input type="time" id="move_time"
+        class="input bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-100 rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+  document.addEventListener("DOMContentLoaded", () => {
+
+    const socket_page1 = window.APP_SOCKET;
+
+    if (!socket_page1) {
+      console.error("❌ APP_SOCKET not ready");
+      return;
+    }
+
+    /* ===============================
+    GET DAILY ID FROM URL
+    =============================== */
+
+    function getDailyIdFromUrl() {
+
+      const path = window.location.pathname;
+      const parts = path.split("/");
+
+      const id = parts[parts.length - 1];
+
+      return Number(id) || null;
+    }
+
+    const daily_id = getDailyIdFromUrl();
+
+    const display = document.getElementById("daily_id_display");
+
+    if (display) {
+      display.textContent = daily_id || "(not found)";
+    }
+
+    console.log("🆔 daily_id from URL =", daily_id);
+
+    /* ===============================
+    SET DEFAULT DATE (LOCAL)
+    =============================== */
+
+    const dateInput = document.getElementById("schedule_date");
+
+    if (dateInput) {
+
+      const now = new Date();
+
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+
+      dateInput.value = `${year}-${month}-${day}`;
+
+    }
+
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name || null,
+    position: el.dataset.position || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    // ✅ เพิ่มเวลาแบบไทย
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  return {
+    ...base,
+    ...(sender && { sender }), // ✅ กัน overwrite null
+    updated_at: getUpdatedAt()
+  };
+
+}
+
+/* ===============================
+    UPDATE PAGE1
+ =============================== */
+function updatePage1() {
+
+  console.log("🔍 updatePage1 called");
+  console.log("daily_id =", daily_id);
+
+  if (!daily_id) {
+    console.warn("⚠️ daily_id missing - update cancelled");
+    return;
+  }
+
+  const base = {
+    schedule_date: document.getElementById("schedule_date")?.value,
+    schedule_time: document.getElementById("schedule_time")?.value,
+    move_time: document.getElementById("move_time")?.value
+  };
+
+  const payload = buildPayload(base);
+
+  console.log("📡 page1 update payload:", payload);
+
+  socket_page1.emit(
+    "schedule:page1",
+    {
+      daily_id,
+      payload
+    },
+    (res) => {
+      console.log("📥 page1 result:", res);
+    }
+  );
+
+}
+
+/* ===============================
+    REALTIME LISTENER PAGE1
+    =============================== */
+
+    socket_page1.on("schedule:page1", (data) => {
+
+      if (!data) return;
+      if (data.daily_id !== daily_id) return;
+
+      const payload = data.payload || {};
+
+      function formatDateInput(value) {
+
+        if (!value) return "";
+
+        if (typeof value === "string" && value.length >= 10) {
+          return value.substring(0, 10);
+        }
+
+        const d = new Date(value);
+        if (isNaN(d)) return "";
+
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+
+        return `${y}-${m}-${day}`;
+      }
+
+      if (payload.schedule_date !== undefined) {
+
+        const el = document.getElementById("schedule_date");
+
+        if (el) {
+
+          const formatted = formatDateInput(payload.schedule_date);
+
+          if (!el.value && formatted) {
+            el.value = formatted;
+          }
+
+        }
+
+      }
+
+      if (payload.schedule_time !== undefined) {
+
+        const el = document.getElementById("schedule_time");
+
+        if (el && payload.schedule_time) {
+          el.value = payload.schedule_time;
+        }
+
+      }
+
+      if (payload.move_time !== undefined) {
+
+        const el = document.getElementById("move_time");
+
+        if (el && payload.move_time) {
+          el.value = payload.move_time;
+        }
+
+      }
+
+      console.log("🔄 Realtime update page1:", payload);
+
+    });
+
+    /* ===============================
+    EVENT LISTENERS
+    =============================== */
+
+    document
+      .getElementById("schedule_date")
+      ?.addEventListener("change", updatePage1);
+
+    document
+      .getElementById("schedule_time")
+      ?.addEventListener("change", updatePage1);
+
+    document
+      .getElementById("move_time")
+      ?.addEventListener("change", updatePage1);
+
+  });
+//===============================
+// SHOW WIZARD IF DAILY ID EXISTS
+//===============================
+  function getLocalDate() {
+
+    const now = new Date();
+
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+
+    return local.toISOString().slice(0, 10);
+
+  }
+
+</script>

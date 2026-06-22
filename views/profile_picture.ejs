@@ -1,0 +1,210 @@
+<!-- 🖼 Profile Picture -->
+
+<div class="mb-6 text-center">
+
+<img
+id="profilePreview"
+src="<%= getAvatar(user) %>"
+class="w-24 h-24 rounded-full mx-auto mb-3 object-cover border border-gray-300 dark:border-gray-600"
+/>
+
+<input
+id="profileInput"
+type="file"
+accept="image/*"
+class="block w-full text-sm
+text-gray-600 dark:text-gray-300
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+rounded px-3 py-2
+cursor-pointer"
+/>
+
+<button
+id="uploadProfileBtn"
+type="button"
+class="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded transition"
+>
+เปลี่ยนรูปโปรไฟล์
+</button>
+
+</div>
+
+<script>
+
+const input = document.getElementById("profileInput");
+const btn = document.getElementById("uploadProfileBtn");
+const preview = document.getElementById("profilePreview");
+
+/* ===============================
+   Preview image before upload
+================================ */
+
+input?.addEventListener("change", () => {
+
+  const file = input.files?.[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+
+    alert("ไฟล์ต้องเป็นรูปภาพ");
+    input.value = "";
+    return;
+
+  }
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+
+});
+
+
+/* ===============================
+   Upload profile picture
+================================ */
+
+btn?.addEventListener("click", async () => {
+
+  if (!input.files?.length) {
+
+    alert("กรุณาเลือกรูปก่อน");
+    return;
+
+  }
+
+  if (btn.disabled) return;
+
+  btn.disabled = true;
+
+  try {
+
+    const originalFile = input.files[0];
+
+    // resize + crop
+    const resizedFile = await resizePicture(originalFile, 128);
+
+    const formData = new FormData();
+    formData.append("profile", resizedFile);
+
+    const res = await fetch("/app4/users/update-profile-picture", {
+      method: "POST",
+      body: formData
+    });
+
+    if (!res.ok) {
+      throw new Error("Upload failed");
+    }
+
+    const result = await res.json();
+
+    if (!result.success) {
+
+      alert(result.message || "อัปโหลดไม่สำเร็จ");
+      return;
+
+    }
+
+    preview.src = result.path;
+
+    window.dispatchEvent(new Event("avatarUpdated"));
+    //alert("อัปโหลดรูปโปรไฟล์สำเร็จ");
+
+  } catch (err) {
+
+    console.error("Upload error:", err);
+
+    if (err.message === "Image too large") {
+      alert("ไฟล์รูปใหญ่เกินไป");
+    } else {
+      alert("ไม่สามารถอัปโหลดรูปได้");
+    }
+
+  } finally {
+
+    btn.disabled = false;
+
+  }
+
+});
+
+
+/* ===============================
+   Resize + center crop
+================================ */
+
+async function resizePicture(file, size = 256, quality = 0.75) {
+
+  if (!file || !file.type?.startsWith("image/")) {
+    return file;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Image too large");
+  }
+
+  return new Promise((resolve, reject) => {
+
+    const reader = new FileReader();
+    const img = new Image();
+
+    reader.onload = () => img.src = reader.result;
+    reader.onerror = () => reject(new Error("Read file error"));
+
+    img.onload = () => {
+
+      const { width, height } = img;
+
+      const cropSize = Math.min(width, height);
+      const sx = Math.floor((width - cropSize) / 2);
+      const sy = Math.floor((height - cropSize) / 2);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+
+      const ctx = canvas.getContext("2d");
+
+      ctx.drawImage(
+        img,
+        sx,
+        sy,
+        cropSize,
+        cropSize,
+        0,
+        0,
+        size,
+        size
+      );
+
+      canvas.toBlob(
+        (blob) => {
+
+          if (!blob) {
+            reject(new Error("Resize failed"));
+            return;
+          }
+
+          resolve(
+            new File([blob], file.name, {
+              type: "image/jpeg",
+              lastModified: Date.now()
+            })
+          );
+
+        },
+        "image/jpeg",
+        quality
+      );
+
+    };
+
+    img.onerror = () => reject(new Error("Load image error"));
+
+    reader.readAsDataURL(file);
+
+  });
+
+}
+
+</script>

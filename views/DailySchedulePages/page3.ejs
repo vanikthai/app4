@@ -1,0 +1,659 @@
+<!-- /views/DailySchedulePages/page3.ejs -->
+ <!-- /views/DailySchedulePages/page3.ejs -->
+
+<div class="wizard-page hidden">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+ประธาน
+</h3>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+<!-- LEFT : ALL PARTICIPANTS -->
+<div>
+
+<label class="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">
+รายการผู้เข้าร่วมทั้งหมด
+</label>
+
+<div class="flex gap-2 mb-2">
+
+<input
+type="text"
+id="searchParticipants"
+placeholder="ค้นหาผู้เข้าร่วม..."
+class="input w-full
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100">
+
+<button
+type="button"
+id="openParticipantDialog"
+class="px-2 py-1 bg-green-500 text-white rounded text-xs hover:bg-green-600 transition"
+title="เพิ่มผู้เข้าร่วมใหม่">
++
+</button>
+
+</div>
+
+<select
+id="allParticipants"
+class="input w-full h-40 md:h-60
+bg-gray-50 dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-2 py-1"
+multiple>
+</select>
+
+</div>
+
+<!-- RIGHT : SELECTED -->
+<div>
+
+<label class="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">
+ผู้เข้าร่วมที่เลือก
+</label>
+
+<select
+id="selectedParticipants"
+class="input w-full h-40 md:h-60
+bg-blue-50 dark:bg-blue-900/40
+border border-blue-300 dark:border-blue-700
+text-gray-800 dark:text-gray-100
+rounded px-2 py-1"
+multiple>
+</select>
+
+</div>
+
+</div>
+
+<!-- buttons -->
+
+<div class="flex flex-col md:flex-row gap-2 mt-3">
+
+<button
+type="button"
+id="addParticipant"
+class="btn btn-primary">
+เพิ่ม →
+</button>
+
+<button
+type="button"
+id="removeParticipant"
+class="btn btn-danger">
+← เอาออก
+</button>
+
+</div>
+
+<!-- JSON OUTPUT -->
+
+<textarea id="participants" class="hidden"></textarea>
+
+<!-- ADD PARTICIPANT DIALOG -->
+
+<div
+id="participantDialog_p3"
+class="fixed inset-0 hidden items-center justify-center bg-black/40 dark:bg-black/60 z-50">
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-[90%] max-w-md p-6">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+เพิ่มผู้เข้าร่วม
+</h3>
+
+<div class="space-y-3">
+
+<input
+id="dialogParticipantName"
+type="text"
+placeholder="ชื่อ"
+class="input w-full
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100" />
+
+<input
+id="dialogParticipantPosition"
+type="text"
+placeholder="ตำแหน่ง"
+class="input w-full
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100" />
+
+</div>
+
+<div class="flex justify-end gap-3 mt-6">
+<button
+type="button"
+id="cancelParticipantDialog"
+class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+ยกเลิก
+</button>
+
+<button
+type="button"
+id="saveParticipantDialog"
+class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+บันทึก
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let socket_page3 = null;
+let daily_id = null;
+
+/* ===============================
+GET DAILY ID FROM URL
+=============================== */
+
+function getDailyIdFromUrl(){
+
+  const path = window.location.pathname;
+  const parts = path.split("/");
+
+  const id = parts[parts.length - 1];
+
+  return Number(id) || null;
+
+}
+
+daily_id = getDailyIdFromUrl();
+
+console.log("🆔 page3 daily_id =", daily_id);
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  socket_page3 = window.APP_SOCKET || null;
+
+  if(!socket_page3){
+    console.warn("APP_SOCKET not ready (page3 will run without socket)");
+  }
+
+  const allSelect = document.getElementById("allParticipants");
+  const selectedSelect = document.getElementById("selectedParticipants");
+  const hiddenInput = document.getElementById("participants");
+
+  const dialog = document.getElementById("participantDialog_p3");
+  const openBtn = document.getElementById("openParticipantDialog");
+  const cancelBtn = document.getElementById("cancelParticipantDialog");
+  const saveBtn = document.getElementById("saveParticipantDialog");
+
+  const nameInput = document.getElementById("dialogParticipantName");
+  const positionInput = document.getElementById("dialogParticipantPosition");
+
+  let allData = [];
+
+  /* GET DAILY ID */
+
+  const hiddenDaily = document.getElementById("daily_id");
+
+  if(hiddenDaily && hiddenDaily.value){
+    daily_id = Number(hiddenDaily.value);
+  }
+
+  console.log("page3 daily_id =", daily_id);
+
+
+  /* LOAD PARTICIPANTS */
+
+  async function loadParticipants(){
+
+    try{
+
+      const res = await fetch("/app4/participants");
+      const data = await res.json();
+
+      allData = data.data || [];
+
+      renderAll(allData);
+
+      await loadScheduleParticipants();
+
+      restoreSelected();
+
+    }catch(err){
+      console.error("Load participants error:", err);
+    }
+
+  }
+
+
+  /* LOAD SCHEDULE PARTICIPANTS */
+async function loadScheduleParticipants(){
+
+  if(!daily_id) return;
+
+  try{
+
+    const res = await fetch(`/app4/schedule/${daily_id}`);
+    const result = await res.json();
+
+    const data = result?.data;
+
+    if(!data) return;
+
+    const participants = data.participants || [];
+
+    hiddenInput.value = JSON.stringify(participants);
+
+  }catch(err){
+    console.error("Load schedule participants error:", err);
+  }
+
+}
+
+  /* RENDER LIST */
+function renderAll(list){
+
+  allSelect.innerHTML = "";
+
+  list.forEach(item => {
+
+    const people = Array.isArray(item.participants)
+      ? item.participants
+      : [item.participants];
+
+    people.forEach(person => {
+
+      const name = person?.name || "";
+      const position = person?.position || "";
+
+      const option = document.createElement("option");
+
+      option.value = item.id_participant || "";
+      option.dataset.name = name;
+      option.dataset.position = position;
+
+      option.textContent =
+        `${name} ${position ? "(" + position + ")" : ""}`;
+
+      allSelect.appendChild(option);
+
+    });
+
+  });
+
+}
+
+  /* ADD PARTICIPANT */
+
+  document.getElementById("addParticipant")
+  ?.addEventListener("click", e => {
+
+    e.preventDefault();
+
+    [...allSelect.selectedOptions].forEach(opt => {
+
+      const exists = [...selectedSelect.options].some(
+        o => o.dataset.name === opt.dataset.name
+      );
+
+      if(!exists){
+        selectedSelect.appendChild(opt.cloneNode(true));
+      }
+
+    });
+
+    updateJSON();
+
+  });
+
+
+  /* REMOVE PARTICIPANT */
+
+  document.getElementById("removeParticipant")
+  ?.addEventListener("click", e => {
+
+    e.preventDefault();
+
+    [...selectedSelect.selectedOptions].forEach(opt => {
+      opt.remove();
+    });
+
+    updateJSON();
+
+  });
+
+
+  /* DOUBLE CLICK ADD */
+
+  allSelect?.addEventListener("dblclick", e => {
+
+    const opt = e.target;
+
+    if(opt.tagName !== "OPTION") return;
+
+    const exists = [...selectedSelect.options].some(
+      o => o.dataset.name === opt.dataset.name
+    );
+
+    if(!exists){
+      selectedSelect.appendChild(opt.cloneNode(true));
+    }
+
+    updateJSON();
+
+  });
+
+
+  /* DOUBLE CLICK REMOVE */
+
+  selectedSelect?.addEventListener("dblclick", e => {
+
+    const opt = e.target;
+
+    if(opt.tagName !== "OPTION") return;
+
+    opt.remove();
+
+    updateJSON();
+
+  });
+
+
+  /* SEARCH */
+
+  document.getElementById("searchParticipants")
+  ?.addEventListener("input", e => {
+
+    const keyword = e.target.value.toLowerCase();
+
+    const filtered = allData.filter(item => {
+
+      const people = Array.isArray(item.participants)
+        ? item.participants
+        : [item.participants];
+
+      return people.some(p =>
+        (p?.name || "").toLowerCase().includes(keyword) ||
+        (p?.position || "").toLowerCase().includes(keyword)
+      );
+
+    });
+
+    renderAll(filtered);
+
+  });
+
+//===============================================================================================
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name?.trim() || null,
+    position: el.dataset.position?.trim() || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// CLEAN PAYLOAD (กัน undefined)
+// ===============================
+function cleanPayload(obj) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  if (!sender) {
+    console.warn("⚠️ sender missing in payload");
+  }
+
+  return {
+    ...cleanPayload(base),
+    ...(sender && { sender }),
+    updated_at: getUpdatedAt()
+  };
+
+}
+
+  /* UPDATE JSON */
+function updateJSON(){
+
+  const values = [...selectedSelect.options]
+    .map(opt => ({
+      id: opt.value || "",
+      name: opt.dataset.name?.trim() || "",
+      position: opt.dataset.position?.trim() || ""
+    }))
+    .filter(p => p.id || p.name);
+
+  hiddenInput.value = JSON.stringify(values);
+
+  if(socket_page3 && daily_id){
+
+    const base = {
+      participants: values
+    };
+
+    const payload = buildPayload(base);
+
+    console.log("📡 page3 update payload:", payload);
+
+    socket_page3.emit(
+      "schedule:page3",
+      {
+        daily_id,
+        payload
+      },
+      (res) => {
+        if(res?.success){
+          console.log("✅ Page3 saved");
+        }else{
+          console.warn("❌ Page3 save error", res);
+        }
+      }
+    );
+
+  }
+
+}
+  /* RESTORE SELECTED */
+
+  function restoreSelected(){
+
+    try{
+
+      const data = JSON.parse(hiddenInput.value || "[]");
+
+      if(!Array.isArray(data)) return;
+
+      selectedSelect.innerHTML = "";
+
+      data.forEach(item => {
+
+        const option = document.createElement("option");
+
+        option.value = item.id || "";
+        option.dataset.name = item.name || "";
+        option.dataset.position = item.position || "";
+
+        option.textContent =
+          `${item.name || ""} ${item.position ? "(" + item.position + ")" : ""}`;
+
+        selectedSelect.appendChild(option);
+
+      });
+
+    }catch(err){
+      console.error("Restore participants error:", err);
+    }
+
+  }
+
+
+  /* DIALOG OPEN */
+
+  openBtn?.addEventListener("click", () => {
+
+    dialog.classList.remove("hidden");
+    dialog.classList.add("flex");
+
+  });
+
+
+  /* DIALOG CLOSE */
+
+  function closeDialog(){
+
+    dialog.classList.add("hidden");
+    dialog.classList.remove("flex");
+
+    nameInput.value = "";
+    positionInput.value = "";
+
+  }
+
+  cancelBtn?.addEventListener("click", closeDialog);
+
+
+  /* CREATE PARTICIPANT */
+
+saveBtn?.addEventListener("click", (e) => {
+  e.preventDefault();
+
+  const name = nameInput.value.trim();
+  const position = positionInput.value.trim();
+
+  if (!name) {
+    alert("กรุณากรอกชื่อ");
+    return;
+  }
+
+  if (!socket_page3) {
+    alert("Socket not ready");
+    return;
+  }
+
+  const payload = {
+    participants: [
+      {
+        name,
+        position
+      }
+    ]
+  };
+
+  socket_page3.emit(
+    "participants:create",
+    payload,
+    (res) => {
+
+      if (res && res.success) {
+
+        closeDialog();
+
+        const option = document.createElement("option");
+
+        option.value =
+          res?.data?.id_participant ||
+          res?.data?.[0]?.id_participant ||
+          "";
+
+        option.dataset.name = name;
+        option.dataset.position = position;
+
+        option.textContent =
+          `${name} ${position ? "(" + position + ")" : ""}`;
+
+        // ✅ แทรกไว้บนสุด (แต่ไม่ทับ placeholder ถ้ามี)
+        const first = allSelect.firstElementChild;
+
+        if (first && first.value === "") {
+          // มี placeholder → แทรกเป็นลำดับที่ 2
+          allSelect.insertBefore(option, first.nextSibling);
+        } else {
+          // ไม่มี placeholder → แทรกบนสุดเลย
+          allSelect.insertBefore(option, first);
+        }
+
+        // ✅ เลือก option ที่เพิ่มใหม่ทันที
+        allSelect.value = option.value;
+
+      } else {
+        alert(res?.message || "Create participants failed");
+      }
+
+    }
+  );
+});
+
+  /* INIT */
+
+  loadParticipants();
+
+});
+
+</script>

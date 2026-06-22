@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= typeof title !== 'undefined' ? title : 'App4 System' %></title>
+<link rel="manifest" href="/app4/app4/manifest.json" />
+<link rel="icon" href="/app4/app4/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/app4/app4/icons/icon-192.png" />
+<meta name="theme-color" content="#0d6efd" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+tailwind.config = {
+  darkMode: 'class'
+}
+</script>
+
+<script src="/socket.io/socket.io.js"></script>
+
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen text-gray-900 dark:text-gray-100">
+
+<%- include('nav') %>
+
+
+<!-- //----------------------------------------------
+// SENDER INFO (FOR NOTIFICATIONS)  
+//---------------------------------------------- -->
+
+<div id="app-sender"
+     data-id="<%= user?.id || '' %>"
+     data-name="<%= user?.username || '' %>"
+     data-position="<%= user?.role || '' %>"
+     data-profile-picture="<%= user?.profile_picture || '' %>">
+</div>
+
+<!-- Main content -->
+<div class="max-w-7xl mx-auto px-4 py-4 md:p-6">
+  <%- body %>
+</div>
+
+<!-- Notification container -->
+<div id="notification-container"
+     class="fixed top-4 right-4 left-4 md:left-auto md:right-6
+            space-y-3 z-50 w-auto md:w-80 pointer-events-none">
+</div>
+
+<script>
+
+/* ======================================
+   DARK MODE SYSTEM
+====================================== */
+
+(function(){
+
+  const savedTheme = localStorage.getItem("theme");
+
+  if(savedTheme === "dark"){
+    document.documentElement.classList.add("dark");
+  }
+
+})();
+// toggle dark mode
+function toggleDarkMode(){
+
+  const html = document.documentElement;
+
+  if(html.classList.contains("dark")){
+
+    html.classList.remove("dark");
+    localStorage.setItem("theme","light");
+
+  }else{
+
+    html.classList.add("dark");
+    localStorage.setItem("theme","dark");
+
+  }
+
+}
+
+</script>
+
+<script>
+
+console.log("=================================");
+console.log("🔧 Notification system loaded");
+console.log("Page:", window.location.pathname);
+console.log("=================================");
+
+/* ===============================
+   SOCKET CONNECTION (SAFE)
+================================ */
+
+// ✅ debug userId จาก EJS
+const CURRENT_USER_ID = "<%= user?._id || user?.id || '' %>";
+console.log("👤 CLIENT USER_ID:", CURRENT_USER_ID);
+
+// ✅ กัน socket ซ้ำ (สำคัญมาก)
+if (!window.APP_SOCKET) {
+
+  console.log("🚀 Creating new socket connection...");
+
+  window.APP_SOCKET = io({
+    path: "/app4/socket.io",
+    transports: ["websocket", "polling"],
+
+    query: {
+      userId: CURRENT_USER_ID
+    }
+  });
+
+} else {
+  console.log("♻️ Reusing existing socket");
+}
+
+let socket = window.APP_SOCKET;
+
+console.log("🧠 Socket object:", socket);
+
+/* ===============================
+   SOCKET DEBUG
+================================ */
+
+if (!socket._debugBound) {
+
+  socket._debugBound = true;
+
+  socket.on("connect", () => {
+
+    console.log("=================================");
+    console.log("🔌 Socket CONNECTED");
+    console.log("Socket ID:", socket.id);
+    console.log("=================================");
+
+    const role = "<%= user?.role || 'guest' %>";
+
+    console.log("🛡 join role:", role);
+
+    socket.emit("join:role", role);
+
+    window.dispatchEvent(new Event("socketReady"));
+
+  });
+
+  socket.on("disconnect", () => {
+    console.log("⚠️ Socket DISCONNECTED");
+  });
+
+  socket.on("connect_error", (err) => {
+    console.log("❌ Socket CONNECT ERROR:", err);
+  });
+
+  socket.onAny((event, data) => {
+    console.log("📡 Socket EVENT received:");
+    console.log("Event :", event);
+    console.log("Data  :", data);
+  });
+
+}
+
+/* ===============================
+   NOTIFY EVENT
+================================ */
+
+if (!socket._notifyBound) {
+
+  socket._notifyBound = true;
+
+  socket.on("system:notify", (payload) => {
+
+    console.log("=================================");
+    console.log("📢 system:notify RECEIVED");
+    console.log("Payload:", payload);
+    console.log("=================================");
+
+    NotificationSystem.show(payload);
+
+  });
+
+}
+
+/* ===============================
+   NOTIFICATION SYSTEM
+================================ */
+
+const NotificationSystem = (function(){
+
+  console.log("🧩 NotificationSystem initialized");
+
+  const MAX_TOAST = 5;
+  const DURATION = 8000;
+
+  const COLORS = {
+    info: "bg-blue-500",
+    success: "bg-green-500",
+    warning: "bg-yellow-500",
+    error: "bg-red-500"
+  };
+//get notification container element
+  function getContainer(){
+    const el = document.getElementById("notification-container");
+    if(!el){
+      console.log("❌ notification-container not found");
+    }
+    return el;
+  }
+//remove toast element
+  function removeToast(el){
+    el.classList.add("opacity-0","translate-x-5");
+    setTimeout(()=> el.remove(), 300);
+  }
+// show notification
+  function show(payload={}){
+
+    console.log("🔔 showNotification called");
+
+    const container = getContainer();
+    if(!container) return;
+
+    const type = payload.type || "info";
+    const message = payload.message || "";
+    const code = payload.code || "";
+
+    if(container.children.length >= MAX_TOAST){
+      container.firstChild.remove();
+    }
+
+    const toast = document.createElement("div");
+
+    toast.className = `
+      pointer-events-auto
+      ${COLORS[type] || COLORS.info}
+      text-white px-4 py-3 rounded-lg shadow-lg
+      transform transition-all duration-300
+      opacity-0 translate-x-5 relative overflow-hidden
+    `;
+
+    const safeMessage = String(message).replace(/\n/g,"<br>");
+
+    toast.innerHTML = `
+      <div class="flex justify-between items-start gap-3">
+        <div class="text-sm leading-relaxed">
+          ${safeMessage}
+          ${code ? `<div class="text-xs opacity-70 mt-1">${code}</div>` : ""}
+        </div>
+        <button class="font-bold text-white">&times;</button>
+      </div>
+
+      <div class="absolute bottom-0 left-0 h-1 bg-white/40 w-full">
+        <div class="progress h-1 bg-white w-full"></div>
+      </div>
+    `;
+
+    container.appendChild(toast);
+
+    requestAnimationFrame(()=>{
+      toast.classList.remove("opacity-0","translate-x-5");
+    });
+
+    const progress = toast.querySelector(".progress");
+
+    let remaining = DURATION;
+    let lastTick = Date.now();
+
+    const timer = setInterval(()=>{
+
+      const now = Date.now();
+      const diff = now - lastTick;
+
+      lastTick = now;
+      remaining -= diff;
+
+      const percent = (remaining / DURATION) * 100;
+      progress.style.width = percent + "%";
+
+      if(remaining <= 0){
+        clearInterval(timer);
+        removeToast(toast);
+      }
+
+    },100);
+
+    toast.querySelector("button").onclick = ()=>{
+      clearInterval(timer);
+      removeToast(toast);
+    };
+
+  }
+// show({ type:"success", message:"This is a success notification!", code:"CODE123" });
+  return { show };
+
+})();
+
+</script>
+<script>
+// get sender info from #app-sender dataset
+function getSender() {
+
+  const el = document.getElementById("app-sender");
+  if (!el) return null;
+
+  const id = Number(el.dataset.id);
+
+  return {
+    id: Number.isNaN(id) ? null : id,
+    name: el.dataset.name || null,
+    position: el.dataset.position || null,
+    profile_picture: el.dataset.profilePicture || null
+  };
+
+}
+
+// ✅ set ครั้งแรก
+window.APP_SENDER = getSender();
+
+window.addEventListener("avatarUpdated", () => {
+
+  console.log("🔄 Avatar refresh");
+
+  const avatars = document.querySelectorAll(".avatar-img");
+
+  avatars.forEach(img => {
+
+    const src = img.src;
+    img.src = src + (src.includes("?") ? "&" : "?") + "t=" + Date.now();
+
+  });
+
+  // ✅ sync sender ใหม่
+  window.APP_SENDER = getSender();
+
+});
+</script>
+
+</body>
+</html>

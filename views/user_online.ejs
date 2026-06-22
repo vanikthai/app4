@@ -1,0 +1,124 @@
+<h2 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
+🟢 Online Users (<span id="onlineCount">0</span>)
+</h2>
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow rounded-lg p-4">
+  <ul id="userList" class="space-y-3"></ul>
+</div>
+
+<script>
+(function () {
+
+  const userList = document.getElementById("userList");
+  const onlineCount = document.getElementById("onlineCount");
+
+  // current user
+  const CURRENT_USER_ID = "<%= user?._id || user?.id || '' %>";
+  console.log("👤 CURRENT_USER_ID:", CURRENT_USER_ID);
+
+  function render(users) {
+
+    console.log("🟢 Online users:", users);
+
+    userList.innerHTML = "";
+
+    if (!users || users.length === 0) {
+      userList.innerHTML = "<li class='text-gray-400 dark:text-gray-500'>No users online</li>";
+      if (onlineCount) onlineCount.textContent = "0";
+      return;
+    }
+
+    if (onlineCount) onlineCount.textContent = users.length;
+
+    users.forEach(user => {
+
+      const isMe = String(user.id) === String(CURRENT_USER_ID);
+
+      const li = document.createElement("li");
+
+      li.className = "flex items-center gap-3 p-2 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition";
+
+      li.innerHTML = `
+        <div class="relative">
+
+          <img 
+            src="${user.avatar}" 
+            class="w-8 h-8 rounded-full object-cover border border-gray-300 dark:border-gray-600"
+            onerror="this.src='/app4/app4/images/default-user.png'"
+          >
+
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full 
+          ${isMe ? 'bg-blue-500' : 'bg-green-500'} border border-white dark:border-gray-800"></span>
+
+        </div>
+
+        <div class="flex flex-col">
+
+          <span class="text-sm font-medium text-gray-800 dark:text-gray-100">
+            ${isMe ? "You" : user.username}
+          </span>
+
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            ${isMe ? "Online (You)" : "Online"}
+          </span>
+
+        </div>
+      `;
+
+      userList.appendChild(li);
+
+    });
+
+  }
+
+  function bind(socket) {
+
+    if (!socket) {
+      console.log("❌ socket undefined");
+      return;
+    }
+
+    if (socket._onlineBound) {
+      console.log("♻️ onlineUsers already bound");
+      return;
+    }
+
+    socket._onlineBound = true;
+
+    console.log("✅ Binding onlineUsers listener");
+
+    socket.on("onlineUsers", render);
+
+  }
+
+  // socket ready event
+  window.addEventListener("socketReady", () => {
+    console.log("⚡ socketReady event");
+    bind(window.APP_SOCKET);
+  });
+
+  // socket already ready
+  if (window.APP_SOCKET && window.APP_SOCKET.connected) {
+    console.log("⚡ socket already connected");
+    bind(window.APP_SOCKET);
+  }
+
+  // fallback
+  let retry = 0;
+
+  const interval = setInterval(() => {
+
+    if (window.APP_SOCKET) {
+      console.log("🔁 fallback bind");
+      bind(window.APP_SOCKET);
+      clearInterval(interval);
+    }
+
+    retry++;
+
+    if (retry > 10) clearInterval(interval);
+
+  }, 300);
+
+})();
+</script>

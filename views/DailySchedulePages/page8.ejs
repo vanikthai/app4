@@ -1,0 +1,502 @@
+<!-- //views/DailySchedulePages/page8.ejs -->
+
+<div class="wizard-page hidden">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+หน่วยงานที่เกี่ยวข้อง
+</h3>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+<!-- LEFT -->
+
+<div>
+
+<label class="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">
+รายการทั้งหมด
+</label>
+
+<input
+type="text"
+id="searchRelated"
+placeholder="ค้นหา..."
+class="input w-full mb-2
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100">
+
+<select
+id="allRelated"
+class="input w-full h-40 md:h-60
+bg-gray-50 dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+rounded px-2 py-1"
+multiple></select>
+
+</div>
+
+<!-- RIGHT -->
+
+<div>
+
+<label class="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">
+รายการที่เลือก
+</label>
+
+<select
+id="selectedRelated"
+class="input w-full h-40 md:h-60
+bg-blue-50 dark:bg-blue-900/40
+border border-blue-300 dark:border-blue-700
+text-gray-800 dark:text-gray-100
+rounded px-2 py-1"
+multiple></select>
+
+</div>
+
+</div>
+
+<div class="flex flex-col md:flex-row gap-2 mt-3">
+
+<button
+type="button"
+id="addRelated"
+class="btn btn-primary">
+เพิ่ม →
+</button>
+
+<button
+type="button"
+id="removeRelated"
+class="btn btn-danger">
+← เอาออก
+</button>
+
+</div>
+
+<textarea id="related_departments" class="hidden"></textarea>
+
+</div>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+const socket_page8 = window.APP_SOCKET;
+
+if(!socket_page8){
+  console.error("❌ APP_SOCKET not ready");
+  return;
+}
+
+const allSelect = document.getElementById("allRelated");
+const selectedSelect = document.getElementById("selectedRelated");
+const hiddenInput = document.getElementById("related_departments");
+
+let allData = [];
+
+/* =========================
+GET DAILY ID
+========================= */
+
+function getDailyIdFromUrl(){
+
+  const path = window.location.pathname;
+  const parts = path.split("/");
+  const id = parts[parts.length - 1];
+
+  return Number(id) || null;
+
+}
+
+const daily_id = getDailyIdFromUrl();
+
+console.log("🆔 page8 daily_id =", daily_id);
+
+
+/* =========================
+LOAD DATA
+========================= */
+
+async function loadRelated(){
+
+  try{
+
+    const res = await fetch("/app4/units");
+    const data = await res.json();
+
+    allData = data.data || [];
+
+    renderAll(allData);
+    restoreSelected();
+
+  }catch(err){
+    console.error("Load related error:", err);
+  }
+
+}
+
+
+/* =========================
+RENDER LIST
+========================= */
+
+function renderAll(list){
+
+  allSelect.innerHTML = "";
+
+  list.forEach(item => {
+
+    const name = item.unit || "";
+
+    if(!name) return;
+
+    const option = document.createElement("option");
+
+    option.value = item.id_unit || item.id;
+
+    option.dataset.name = name;
+
+    option.textContent = name;
+
+    allSelect.appendChild(option);
+
+  });
+
+}
+
+
+/* =========================
+ADD
+========================= */
+
+document.getElementById("addRelated")
+?.addEventListener("click", e => {
+
+  e.preventDefault();
+
+  [...allSelect.selectedOptions].forEach(opt => {
+
+    const exists = [...selectedSelect.options].some(
+      o => o.dataset.name === opt.dataset.name
+    );
+
+    if(!exists){
+      selectedSelect.appendChild(opt.cloneNode(true));
+    }
+
+  });
+
+  updateJSON();
+
+});
+
+
+/* =========================
+REMOVE
+========================= */
+
+document.getElementById("removeRelated")
+?.addEventListener("click", e => {
+
+  e.preventDefault();
+
+  [...selectedSelect.selectedOptions].forEach(opt => {
+    opt.remove();
+  });
+
+  updateJSON();
+
+});
+
+
+/* =========================
+DOUBLE CLICK ADD
+========================= */
+
+allSelect?.addEventListener("dblclick", e => {
+
+  const opt = e.target;
+
+  if(opt.tagName !== "OPTION") return;
+
+  const exists = [...selectedSelect.options].some(
+    o => o.dataset.name === opt.dataset.name
+  );
+
+  if(!exists){
+    selectedSelect.appendChild(opt.cloneNode(true));
+  }
+
+  updateJSON();
+
+});
+
+
+/* =========================
+DOUBLE CLICK REMOVE
+========================= */
+
+selectedSelect?.addEventListener("dblclick", e => {
+
+  const opt = e.target;
+
+  if(opt.tagName !== "OPTION") return;
+
+  opt.remove();
+  updateJSON();
+
+});
+
+
+/* =========================
+SEARCH
+========================= */
+
+document.getElementById("searchRelated")
+?.addEventListener("input", e => {
+
+  const keyword = e.target.value.toLowerCase();
+
+  const filtered = allData.filter(item =>
+    (item.unit || "").toLowerCase().includes(keyword)
+  );
+
+  renderAll(filtered);
+
+});
+
+
+//===============================================================================================
+
+// ===============================
+// TIME HELPER (THAI FORMAT)
+// ===============================
+function getThaiDateTime() {
+
+  const now = new Date();
+
+  const date = now.toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  const time = now.toLocaleTimeString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${date} ${time}`;
+}
+
+// ===============================
+// SENDER HELPER
+// ===============================
+function buildSender() {
+
+  const el = document.getElementById("app-sender");
+
+  if (!el) {
+    console.warn("❌ #app-sender not found");
+    return null;
+  }
+
+  const id = Number(el.dataset.id);
+
+  if (Number.isNaN(id)) {
+    console.warn("⚠️ invalid sender id");
+    return null;
+  }
+
+  return {
+    id,
+    name: el.dataset.name?.trim() || null,
+    position: el.dataset.position?.trim() || null,
+    profile_picture: el.dataset.profilePicture || null,
+
+    time: getThaiDateTime()
+  };
+
+}
+
+// ===============================
+// TIME HELPER (UTC - สำหรับระบบ)
+// ===============================
+function getUpdatedAt() {
+  return Date.now();
+}
+
+// ===============================
+// CLEAN PAYLOAD (กัน undefined)
+// ===============================
+function cleanPayload(obj) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+}
+
+// ===============================
+// BUILD PAYLOAD
+// ===============================
+function buildPayload(base = {}) {
+
+  const sender = buildSender();
+
+  if (!sender) {
+    console.warn("⚠️ sender missing in payload");
+  }
+
+  return {
+    ...cleanPayload(base),
+    ...(sender && { sender }),
+    updated_at: getUpdatedAt()
+  };
+
+}
+
+/* =========================
+UPDATE JSON + SOCKET
+========================= */
+function updateJSON(){
+
+  const values = [...selectedSelect.options]
+    .map(opt => ({
+      id: opt.value || "",
+      name: opt.dataset.name?.trim() || ""
+    }))
+    .filter(p => p.id || p.name);
+
+  hiddenInput.value = JSON.stringify(values);
+
+  if(!daily_id) return;
+
+  const base = {
+    related_departments: values
+  };
+
+  const payload = buildPayload(base);
+
+  console.log("📡 page8 update payload:", payload);
+
+  socket_page8.emit(
+    "schedule:page8",
+    {
+      daily_id,
+      payload
+    },
+    res => {
+
+      if(res?.success){
+        console.log("✅ Page8 saved");
+      }else{
+        console.warn("❌ Page8 save error", res);
+      }
+
+    }
+  );
+
+}
+
+/* =========================
+RESTORE
+========================= */
+
+function restoreSelected(){
+
+  try{
+
+    const data = JSON.parse(hiddenInput.value || "[]");
+
+    if(!Array.isArray(data)) return;
+
+    selectedSelect.innerHTML = "";
+
+    data.forEach(item => {
+
+      if(!item.id && !item.name) return;
+
+      const option = document.createElement("option");
+
+      option.value = item.id || "";
+      option.dataset.name = item.name || "";
+
+      option.textContent = item.name || "";
+
+      selectedSelect.appendChild(option);
+
+    });
+
+  }catch(err){
+    console.error("Restore related error:", err);
+  }
+
+}
+
+
+/* =========================
+INIT
+========================= */
+/* =========================
+INIT
+========================= */
+
+async function init(){
+
+  await loadRelated();          // โหลดรายการหน่วยงานทั้งหมด
+
+  await loadScheduleRelated();  // โหลดข้อมูลเดิมจาก schedule
+
+  //restoreSelected();            // restore ลง select
+
+  console.log("✅ Page8 initialized");
+
+}
+
+init();
+
+});
+
+/* =========================
+LOAD SCHEDULE RELATED
+========================= */
+async function loadScheduleRelated(){
+
+  if(!daily_id) return;
+
+  try{
+
+    const res = await fetch(`/app4/schedule/${daily_id}`);
+    const result = await res.json();
+
+    const related = result?.data?.related_departments || [];
+
+    const selectedSelect = document.getElementById("selectedRelated");
+
+    selectedSelect.innerHTML = "";
+
+    related.forEach(dep => {
+
+      const option = document.createElement("option");
+
+      option.value = dep.id;
+      option.dataset.name = dep.name;
+      option.textContent = dep.name;
+
+      //option.selected = true;
+
+      selectedSelect.appendChild(option);
+
+    });
+
+  }catch(err){
+
+    console.error("Load related_departments error:", err);
+
+  }
+
+}
+</script>

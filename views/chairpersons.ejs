@@ -1,0 +1,696 @@
+<!-- //======================================
+Chairpersons Management chirpersons.ejs
+//====================================== -->
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow p-6">
+
+<div class="flex justify-between items-center mb-6">
+
+<h2 class="text-xl font-semibold text-gray-700 dark:text-gray-100">
+ผู้เข้าร่วมประชุม
+</h2>
+
+</div>
+
+<div class="flex gap-2 mb-6">
+
+  <button
+    onclick="openDialog()"
+    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition">
+    เพิ่ม
+  </button>
+
+  <input
+    id="searchInput"
+    type="text"
+    placeholder="ค้นหา..."
+    class="border px-3 py-2 rounded w-full
+           dark:bg-gray-700 dark:text-white dark:border-gray-600"
+    oninput="handleSearch()"
+  />
+
+</div>
+
+</div>
+
+<!-- ========================= -->
+<!-- DESKTOP TABLE -->
+<!-- ========================= -->
+
+<div class="hidden md:block overflow-x-auto">
+
+<table class="min-w-full border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200">
+
+<thead class="bg-gray-100 dark:bg-gray-700">
+
+<tr>
+
+<th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-left">
+ชื่อ
+</th>
+
+<th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-left">
+ตำแหน่ง
+</th>
+
+<th class="border border-gray-200 dark:border-gray-600 px-3 py-2 text-center">
+การดำเนินการ
+</th>
+
+</tr>
+
+</thead>
+
+<tbody
+id="chairpersonsTable"
+class="divide-y divide-gray-200 dark:divide-gray-700">
+</tbody>
+
+</table>
+
+</div>
+
+<!-- ========================= -->
+<!-- MOBILE CARDS -->
+<!-- ========================= -->
+
+<div id="chairpersonsCards" class="md:hidden space-y-3">
+
+<div class="text-center text-gray-400 dark:text-gray-500 py-4">
+Loading...
+</div>
+
+</div>
+
+</div>
+
+
+<!-- CONFIRM MODAL -->
+
+<div
+id="confirmModal"
+class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50">
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-96 p-6">
+
+<h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100">
+ยืนยันการลบ
+</h3>
+
+<p class="text-gray-600 dark:text-gray-300 mb-6">
+ลบที่เลือก?
+</p>
+
+<div class="flex justify-end gap-3">
+
+<button
+onclick="closeModal()"
+class="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-400 dark:hover:bg-gray-600 transition">
+
+ยกเลิก
+
+</button>
+
+<button
+id="confirmDeleteBtn"
+class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition">
+
+ลบ
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+<!-- 
+//==============================
+ ADD / EDIT DIALOG 
+ //============================== -->
+<div id="dialog"
+class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50">
+  <div class="bg-white dark:bg-gray-800 p-6 rounded-lg w-96 shadow-lg">
+
+    <h2 class="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+      เพิ่ม / แก้ไขข้อมูล
+    </h2>
+
+    <input id="dialogName" type="text" placeholder="Name"
+    class="w-full mb-3 px-3 py-2 border rounded
+           bg-white text-gray-800
+           dark:bg-gray-700 dark:text-white dark:border-gray-600
+           focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+
+    <input id="dialogPosition" type="text" placeholder="Position"
+    class="w-full mb-3 px-3 py-2 border rounded
+           bg-white text-gray-800
+           dark:bg-gray-700 dark:text-white dark:border-gray-600
+           focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeDialog()"
+      class="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded
+             dark:bg-gray-600 dark:hover:bg-gray-500">
+        ยกเลิก
+      </button>
+
+      <button onclick="saveData()"
+      class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded">
+        บันทึก
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+
+  let chairpersonDeleteId = null;
+  let editingChairpersonId = null; // ⭐ เพิ่มสำหรับ update
+
+
+  /* ===============================
+  LOAD DATA
+  =============================== */
+
+  async function loadChairpersons() {
+
+    try {
+
+      console.log("Loading chairpersons...");
+
+      const res = await fetch("/app4/chairpersons");
+      const data = await res.json();
+
+      console.log("API Response:", data);
+      console.log("Chairpersons List:", data.data);
+
+      const rows = data.data || [];
+
+      renderTable(rows);
+      renderChairpersonCards(rows);
+
+    } catch (err) {
+
+      console.error("Load error", err);
+
+    }
+
+  }
+
+
+/* ===============================
+RENDER TABLE
+=============================== */
+
+function renderTable(list) {
+
+  console.log("Render Table Input:", list);
+
+  const table = document.getElementById("chairpersonsTable");
+  table.innerHTML = "";
+
+  if (!list || list.length === 0) {
+
+    console.log("No chairpersons found");
+
+    table.innerHTML = `
+      <tr>
+        <td colspan="3" class="text-center text-gray-400 py-4">
+          No chairpersons
+        </td>
+      </tr>
+    `;
+
+    return;
+  }
+
+  list.forEach(item => {
+
+    console.log("Row Item:", item);
+
+    const chairpersons = Array.isArray(item.chairpersons)
+      ? item.chairpersons
+      : [item.chairpersons];
+
+    chairpersons.forEach(person => {
+
+      const row = document.createElement("tr");
+
+      const dailyId = item.daily_id || item.id_schedule || "";
+
+      // 🔥 กัน string พังเวลา inject
+      const safeName = person?.name ? person.name.replace(/'/g, "\\'") : "";
+      const safePosition = person?.position ? person.position.replace(/'/g, "\\'") : "";
+
+      row.innerHTML = `
+        <td class="border px-3 py-2">${person?.name || ""}</td>
+
+        <td class="border px-3 py-2">${person?.position || ""}</td>
+
+        <td class="border px-3 py-2 text-center">
+
+          ${
+            dailyId
+              ? `
+                <a
+                  href="/app4/daily-schedule/edit/${dailyId}"
+                  class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded mr-1 inline-block">
+                  เปิด Schedule
+                </a>
+              `
+              : ""
+          }
+
+          <!-- ✅ แก้เป็นเรียก Dialog -->
+          <button
+            onclick="openDialog(${item.id_chairpersons}, '${safeName}', '${safePosition}')"
+            class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded mr-1">
+            แก้ไข
+          </button>
+
+          <button
+            onclick="deleteChairperson(${item.id_chairpersons})"
+            class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">
+            ลบ
+          </button>
+
+        </td>
+      `;
+
+      table.appendChild(row);
+
+    });
+
+  });
+
+} 
+
+/* ===============================
+  EDIT (เติมข้อมูลลง form)
+  =============================== */
+
+  function editChairperson(id, name, position) {
+
+    console.log("Editing chairperson:", id);
+
+    editingChairpersonId = id;
+
+    document.getElementById("name").value = name || "";
+    document.getElementById("position").value = position || "";
+
+  }
+
+
+  /* ===============================
+  ADD / UPDATE
+  =============================== */
+
+  async function addChairperson() {
+
+    const name = document.getElementById("name").value.trim();
+    const position = document.getElementById("position").value.trim();
+
+    if (!name) {
+
+      alert("Name required");
+      return;
+
+    }
+
+    const payload = {
+      chairpersons: [
+        {
+          name,
+          position
+        }
+      ]
+    };
+
+    try {
+
+      let res;
+
+      // ⭐ UPDATE
+      if (editingChairpersonId) {
+
+        console.log("Updating ID:", editingChairpersonId);
+
+        res = await fetch(`/app4/chairpersons/${editingChairpersonId}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+      } else {
+
+        // ⭐ ADD
+        res = await fetch("/app4/chairpersons", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+      }
+
+      const data = await res.json();
+
+      if (data.success) {
+
+        editingChairpersonId = null;
+
+        document.getElementById("name").value = "";
+        document.getElementById("position").value = "";
+
+        loadChairpersons();
+
+      } else {
+
+        alert(data.message || "Save failed");
+
+      }
+
+    } catch (err) {
+
+      console.error("Insert/Update error:", err);
+      alert("Server error");
+
+    }
+
+  }
+
+
+  /* ===============================
+  DELETE
+  =============================== */
+
+  function deleteChairperson(id) {
+
+    chairpersonDeleteId = id;
+
+    const modal = document.getElementById("confirmModal");
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+
+  }
+//==============================
+// CONFIRM DELETE
+//==============================
+  async function confirmDelete() {
+
+    try {
+
+      const res = await fetch(`/app4/chairpersons/${chairpersonDeleteId}`, {
+
+        method: "DELETE"
+
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+
+        loadChairpersons();
+
+      } else {
+
+        alert("Delete failed");
+
+      }
+
+    } catch (err) {
+
+      console.error(err);
+
+    }
+
+    closeModal();
+
+  }
+  //==============================
+// CLOSE MODAL  
+//==============================
+  function closeModal() {
+
+    const modal = document.getElementById("confirmModal");
+
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+
+  }
+
+//==============================
+// RENDER MOBILE CARDS
+//==============================
+function renderChairpersonCards(list){
+
+const container = document.getElementById("chairpersonsCards");
+
+if(!container) return;
+
+container.innerHTML = "";
+
+if(!list || list.length === 0){
+
+container.innerHTML = `
+<div class="text-center text-gray-400 dark:text-gray-500">
+ไม่พบข้อมูล
+</div>
+`;
+
+return;
+
+}
+
+list.forEach(item => {
+
+const chairs = Array.isArray(item.chairpersons)
+? item.chairpersons
+: [item.chairpersons];
+
+chairs.forEach(person => {
+
+container.innerHTML += `
+
+<div
+data-id="${item.id_chairpersons}"
+class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow">
+
+<div class="font-semibold text-gray-800 dark:text-gray-100">
+${person?.name || ""}
+</div>
+
+<div class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+${person?.position || ""}
+</div>
+
+<div class="flex gap-2">
+
+<button
+
+onclick="openDialog(${item.id_chairpersons}, '${person?.name || ""}', '${person?.position || ""}')"
+class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded text-xs">
+
+แก้ไข
+
+</button>
+
+<button
+onclick="deleteChairperson(${item.id_chairpersons})"
+class="flex-1 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded text-xs">
+
+ลบ
+
+</button>
+
+</div>
+
+</div>
+
+`;
+
+});
+
+});
+
+}
+
+  /* ===============================
+  INIT
+  =============================== */
+
+  window.onload = () => {
+
+    loadChairpersons();
+
+    document
+      .getElementById("confirmDeleteBtn")
+      .onclick = confirmDelete;
+
+  };
+
+
+let editIndex = null;
+
+editingChairpersonId = null;
+// open dialog พร้อมข้อมูล (ถ้ามี) หรือว่างเปล่า (ถ้าเพิ่มใหม่)
+
+function openDialog(id = null, name = "", position = "") {
+
+  editingChairpersonId = id;
+
+  document.getElementById("dialogName").value = name || "";
+  document.getElementById("dialogPosition").value = position || "";
+
+  const dialog = document.getElementById("dialog");
+  dialog.classList.remove("hidden");
+  dialog.classList.add("flex");
+}
+// close dialog และเคลียร์ข้อมูล
+function closeDialog() {
+  document.getElementById("dialog").classList.add("hidden");
+}
+// save data จาก dialog (ทั้ง add และ update)
+async function saveData() {
+
+  const name = document.getElementById("dialogName").value.trim();
+  const position = document.getElementById("dialogPosition").value.trim();
+
+  if (!name) {
+    alert("กรอกข้อมูลให้ครบ");
+    return;
+  }
+
+  const payload = {
+    chairpersons: [
+      { name, position }
+    ]
+  };
+
+  try {
+
+    let res;
+
+    if (editingChairpersonId) {
+      // ✅ UPDATE
+      res = await fetch(`/app4/chairpersons/${editingChairpersonId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      // ✅ ADD
+      res = await fetch("/app4/chairpersons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    const data = await res.json();
+
+    if (data.success) {
+      closeDialog();
+      editingChairpersonId = null;
+      loadChairpersons(); // 🔥 reload data จาก server
+    } else {
+      alert(data.message || "Save failed");
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Server error");
+  }
+}
+
+let originalData = []; // 🔥 เก็บข้อมูลเต็ม
+
+
+// search และ filter ข้อมูลจาก originalData
+
+function handleSearch() {
+
+  const keyword = document
+    .getElementById("searchInput")
+    .value
+    .toLowerCase()
+    .trim();
+
+  // 👉 ถ้าไม่มี keyword → แสดงทั้งหมด
+  if (!keyword) {
+    renderTable(originalData);
+    return;
+  }
+
+  const filtered = originalData.filter(item => {
+
+    const chairpersons = Array.isArray(item.chairpersons)
+      ? item.chairpersons
+      : [item.chairpersons];
+
+    return chairpersons.some(person => {
+
+      const name = (person?.name || "").toLowerCase();
+      const position = (person?.position || "").toLowerCase();
+
+      return name.includes(keyword) || position.includes(keyword);
+    });
+
+  });
+
+  renderTable(filtered);
+}
+// โหลดข้อมูลจาก server และเก็บไว้ใน originalData เพื่อใช้ในการ search
+function loadChairpersons() {
+  fetch("/app4/chairpersons")
+    .then(res => res.json())
+    .then(data => {
+
+      originalData = data.data || []; // 🔥 เก็บไว้ใช้ search
+      renderTable(originalData);
+
+    });
+}
+// เพิ่ม debounce ให้ search ไม่ต้องยิงทุกครั้งที่พิมพ์
+let searchTimeout;
+
+function handleSearch() {
+  clearTimeout(searchTimeout);
+
+  searchTimeout = setTimeout(() => {
+
+    const keyword = document
+      .getElementById("searchInput")
+      .value
+      .toLowerCase()
+      .trim();
+
+    if (!keyword) {
+      renderTable(originalData);
+      return;
+    }
+
+    const filtered = originalData.filter(item => {
+      const chairpersons = Array.isArray(item.chairpersons)
+        ? item.chairpersons
+        : [item.chairpersons];
+
+      return chairpersons.some(person =>
+        (person?.name || "").toLowerCase().includes(keyword) ||
+        (person?.position || "").toLowerCase().includes(keyword)
+      );
+    });
+
+    renderTable(filtered);
+
+  }, 300);
+}
+
+</script>

@@ -1,0 +1,779 @@
+<!-- //===============================
+//  USERS MANAGEMENT PAGE user.ejs
+//=============================== -->
+
+<div class="p-6">
+
+<h1 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100">
+Users Management
+</h1>
+
+<!-- SEARCH BAR -->
+
+<div class="mb-4 flex justify-between items-center">
+
+<input
+id="userSearch"
+type="text"
+placeholder="Search username..."
+class="w-64 text-sm px-3 py-2 rounded
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100
+focus:outline-none focus:ring-2 focus:ring-blue-500"
+/>
+
+<span id="userCount" class="text-sm text-gray-500 dark:text-gray-400"></span>
+
+</div>
+
+<div class="hidden md:block overflow-x-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow">
+    
+<table class="min-w-full text-sm text-left text-gray-700 dark:text-gray-200">
+
+<thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+
+<tr>
+<th class="px-4 py-3">ID</th>
+<th class="px-4 py-3">Username</th>
+<th class="px-4 py-3">Role</th>
+<th class="px-4 py-3">Unit</th>
+<th class="px-4 py-3">Profile</th>
+<th class="px-4 py-3">Created</th>
+<th class="px-4 py-3 text-center">Action</th>
+</tr>
+
+</thead>
+
+<tbody id="usersTable" class="divide-y divide-gray-200 dark:divide-gray-700">
+
+<% users.forEach(user => { %>
+
+<tr
+class="hover:bg-gray-50 dark:hover:bg-gray-700 user-row"
+data-username="<%= user.username %>">
+
+<td class="px-4 py-3">
+<%= user.id %>
+</td>
+
+<td class="px-4 py-3 font-medium">
+<%= user.username %>
+</td>
+
+<td class="px-4 py-3">
+
+<select
+class="role-select rounded px-2 py-1 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100"
+data-username="<%= user.username %>"
+data-old="<%= user.role %>">
+
+<option value="user" <%= user.role==='user' ? 'selected' : '' %>>User</option>
+
+<option value="admin" <%= user.role==='admin' ? 'selected' : '' %>>
+Admin
+</option>
+<option value="read_only" <%= user.role==='read_only' ? 'selected' : '' %>>
+Read Only
+</option>
+<option value="stop_service" <%= user.role==='stop_service' ? 'selected' : '' %>>
+Stop Service
+</option>
+
+</select>
+
+</td>
+<!-- ===============================
+Unit Select
+=============================== -->
+<td class="px-4 py-3">
+
+<select
+class="unit-select rounded px-2 py-1 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100"
+data-id="<%= user.id %>"
+data-old="<%= user.id_unit || '' %>">
+
+<option value="">-- Select Unit --</option>
+
+<% if (typeof units !== "undefined" && Array.isArray(units) && units.length > 0) { %>
+
+  <% units.forEach(unit => { %>
+
+    <option value="<%= unit.id_unit %>"
+    <%= String(user.id_unit) === String(unit.id_unit) ? "selected" : "" %>>
+      <%= unit.unit %>
+    </option>
+
+  <% }) %>
+
+<% } %>
+
+</select>
+
+</td>
+
+
+<!-- //===============================
+// picture added by me, original code only has text "profile"
+//=============================== -->
+<td class="px-4 py-3">
+
+<img
+src="<%= getAvatar(user) %>"
+class="w-10 h-10 rounded-full border border-gray-300 dark:border-gray-600 object-cover avatar-img">
+
+</td>
+
+<td class="px-4 py-3 text-gray-500 dark:text-gray-400">
+<%= user.created_at %>
+</td>
+
+<td class="px-4 py-3 text-center space-x-2">
+
+<button
+class="reset-btn bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 transition"
+data-id="<%= user.id %>"
+data-username="<%= user.username %>">
+
+Reset Password
+
+</button>
+
+<button
+class="delete-btn bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition"
+data-username="<%= user.username %>">
+
+Delete
+
+</button>
+
+</td>
+
+</tr>
+
+<% }) %>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+<!-- MOBILE USERS -->
+<div class="md:hidden space-y-4">
+
+<% users.forEach(user => { %>
+
+<div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+
+<div class="flex items-center gap-3 mb-3">
+
+<img
+src="<%= getAvatar(user) %>"
+class="w-10 h-10 rounded-full border border-gray-300 dark:border-gray-600 object-cover">
+
+<div>
+<div class="font-medium text-gray-800 dark:text-gray-100">
+<%= user.username %>
+</div>
+
+<div class="text-xs text-gray-500">
+ID: <%= user.id %>
+</div>
+</div>
+
+</div>
+
+<!-- ROLE -->
+<div class="mb-3">
+
+<label class="text-xs text-gray-500 dark:text-gray-400 block mb-1">
+Role
+</label>
+
+<select
+class="role-select w-full rounded px-2 py-2 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100"
+data-username="<%= user.username %>"
+data-old="<%= user.role %>">
+
+<option value="user" <%= user.role==='user' ? 'selected' : '' %>>User</option>
+<option value="admin" <%= user.role==='admin' ? 'selected' : '' %>>Admin</option>
+<option value="read_only" <%= user.role==='read_only' ? 'selected' : '' %>>Read Only</option>
+<option value="stop_service" <%= user.role==='stop_service' ? 'selected' : '' %>>Stop Service</option>
+
+</select>
+
+</div>
+
+<!-- UNIT -->
+<div class="mb-3">
+
+<label class="text-xs text-gray-500 dark:text-gray-400 block mb-1">
+Unit
+</label>
+
+<select
+class="unit-select w-full rounded px-2 py-2 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600"
+data-id="<%= user.id %>"
+data-old="<%= user.id_unit || '' %>">
+
+<option value="">-- Select Unit --</option>
+
+<% if (typeof units !== "undefined" && Array.isArray(units) && units.length > 0) { %>
+
+  <% units.forEach(unit => { %>
+
+  <option
+  value="<%= unit.id_unit %>"
+  <%= String(user.id_unit) === String(unit.id_unit) ? "selected" : "" %>>
+  <%= unit.unit %>
+  </option>
+
+  <% }) %>
+
+<% } %>
+
+</select>
+
+</div>
+
+<!-- ACTION -->
+<div class="flex gap-2">
+
+<button
+class="reset-btn flex-1 bg-yellow-500 text-white px-3 py-2 rounded hover:bg-yellow-600 transition"
+data-id="<%= user.id %>"
+data-username="<%= user.username %>">
+Reset Password
+</button>
+
+<button
+class="delete-btn flex-1 bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600 transition"
+data-username="<%= user.username %>">
+Delete
+</button>
+
+</div>
+
+</div>
+
+<% }) %>
+
+</div>
+
+<!-- Confirm Modal -->
+
+<div
+id="confirmModal"
+class="hidden fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center">
+
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg w-96 p-6">
+
+<h2 class="text-lg font-semibold mb-3 text-gray-800 dark:text-gray-100">
+Confirm Action
+</h2>
+
+<p id="confirmText" class="text-gray-600 dark:text-gray-300 mb-4"></p>
+
+<div class="flex justify-end space-x-2">
+
+<button
+id="cancelBtn"
+class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded hover:bg-gray-300 dark:hover:bg-gray-600">
+
+Cancel
+
+</button>
+
+<button
+id="confirmBtn"
+class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition">
+
+Confirm
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let actionCallback = null;
+
+function openModal(text, callback) {
+
+    document.getElementById("confirmText").innerText = text;
+    actionCallback = callback;
+
+    document.getElementById("confirmModal").classList.remove("hidden");
+
+}
+
+function closeModal() {
+
+    document.getElementById("confirmModal").classList.add("hidden");
+
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const confirmBtn = document.getElementById("confirmBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    confirmBtn.addEventListener("click", async () => {
+
+        if (actionCallback) {
+            await actionCallback();
+        }
+
+        closeModal();
+
+    });
+
+    cancelBtn.addEventListener("click", () => {
+        closeModal();
+    });
+
+    /* ===============================
+       ROLE CHANGE (ORIGINAL)
+    ============================== */
+
+    document.querySelectorAll(".role-select").forEach(select => {
+
+        select.addEventListener("change", () => {
+
+            const username = select.dataset.username;
+            const id = select.dataset.id;
+            const newRole = select.value;
+            const oldRole = select.dataset.old;
+
+            openModal(
+                "Change role of " + username + " to " + newRole + " ?",
+                async () => {
+
+                    const res = await fetch("/app4/users/role", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            username,
+                            role: newRole
+                        })
+                    });
+
+                    if (res.ok) {
+
+                        select.dataset.old = newRole;
+
+                    } else {
+
+                        console.error("Update role failed");
+                        select.value = oldRole;
+
+                    }
+
+                }
+            );
+
+            cancelBtn.onclick = () => {
+
+                select.value = oldRole;
+                closeModal();
+
+            };
+
+        });
+
+    });
+
+    /* ===============================
+       RESET PASSWORD (NEW)
+    ============================== */
+
+    document.querySelectorAll(".reset-btn").forEach(btn => {
+
+        btn.addEventListener("click", () => {
+
+            const id = btn.dataset.id;
+            const username = btn.dataset.username;
+
+            openModal(
+                "Reset password of " + username + " to default (123) ?",
+                async () => {
+
+                    const res = await fetch("/app4/users/change-password", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            id_user: id,
+                            newpassword: "123"
+                        })
+                    });
+
+                    if (res.ok) {
+
+                        console.log("Password reset to 123");
+
+                    } else {
+
+                        console.error("Reset password failed");
+
+                    }
+
+                }
+            );
+
+        });
+
+    });
+
+    /* ===============================
+       DELETE USER (ORIGINAL)
+    ============================== */
+
+    document.querySelectorAll(".delete-btn").forEach(btn => {
+
+        btn.addEventListener("click", () => {
+
+            const username = btn.dataset.username;
+
+            openModal(
+                "Delete user: " + username + " ?",
+                async () => {
+
+                    const res = await fetch("/app4/users/" + username, {
+                        method: "DELETE"
+                    });
+
+                    if (res.ok) {
+
+                        location.reload();
+
+                    } else {
+
+                        console.error("Delete failed");
+
+                    }
+
+                }
+            );
+
+        });
+
+    });
+
+    /* ===============================
+       USER SEARCH HYBRID
+    ============================== */
+
+    const searchInput = document.getElementById("userSearch");
+    const tbody = document.getElementById("usersTable");
+
+// find user in table first, if not found then call API to search in database (for large user list)
+searchInput.addEventListener("input", async () => {
+    const keyword = searchInput.value.toLowerCase().trim();
+    const rows = document.querySelectorAll(".user-row");
+
+    let found = false;
+
+    rows.forEach(row => {
+        const username = (row.dataset.username || "").toLowerCase();
+
+        if (username.includes(keyword)) {
+            row.classList.remove("hidden");
+            found = true;
+        } else {
+            row.classList.add("hidden");
+        }
+    });
+
+    // 🔥 ถ้าไม่เจอใน table → ยิง API
+    if (!found && keyword.length > 0) {
+        try {
+            const res = await fetch("/app4/users/username/" + keyword);
+            if (!res.ok) return;
+
+            const result = await res.json();
+            if (!result.success || !result.data) return;
+
+            const user = result.data;
+
+            // ❌ ไม่ใช้ innerHTML
+            // ✅ ลบเฉพาะ row ที่เป็น search result เก่า
+            const old = tbody.querySelector(".search-result-row");
+            if (old) old.remove();
+
+            // ✅ สร้าง element ใหม่แบบปลอดภัย
+//====================================================================================================
+
+const tr = document.createElement("tr");
+tr.className = "hover:bg-gray-50 dark:hover:bg-gray-700 user-row search-result-row";
+tr.dataset.username = user.username;
+
+tr.innerHTML = `
+<td class="px-4 py-3">${user.id}</td>
+
+<td class="px-4 py-3 font-medium">${user.username}</td>
+
+<td class="px-4 py-3">
+<select
+class="role-select rounded px-2 py-1 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100"
+data-username="${user.username}"
+data-old="${user.role}">
+
+<option value="user" ${user.role === "user" ? "selected" : ""}>User</option>
+<option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
+<option value="read_only" ${user.role === "read_only" ? "selected" : ""}>Read Only</option>
+<option value="stop_service" ${user.role === "stop_service" ? "selected" : ""}>Stop Service</option>
+
+</select>
+</td>
+
+<td class="px-4 py-3">
+<select
+class="unit-select rounded px-2 py-1 text-sm
+bg-white dark:bg-gray-700
+border border-gray-300 dark:border-gray-600
+text-gray-800 dark:text-gray-100"
+data-id="${user.id}"
+data-old="${user.id_unit || ""}">
+
+<option value="">-- Select Unit --</option>
+${units.map(unit => `
+<option value="${unit.id_unit}"
+${String(user.id_unit) === String(unit.id_unit) ? "selected" : ""}>
+${unit.unit}
+</option>
+`).join("")}
+
+</select>
+</td>
+
+<td class="px-4 py-3">
+<img
+src="${user.profile_picture ? "/app4/app4/" + user.profile_picture : "/default.png"}"
+class="w-10 h-10 rounded-full border object-cover">
+</td>
+
+<td class="px-4 py-3 text-gray-500 dark:text-gray-400">
+${user.created_at || "-"}
+</td>
+
+<td class="px-4 py-3 text-center space-x-2">
+
+<button
+class="reset-btn bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 transition"
+data-id="${user.id}"
+data-username="${user.username}">
+Reset Password
+</button>
+
+<button
+class="delete-btn bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition"
+data-username="${user.username}">
+Delete
+</button>
+
+</td>
+`;
+
+tbody.appendChild(tr);
+
+
+//====================================================================================================
+            tbody.appendChild(tr);
+
+            tbody.addEventListener("change", function(e) {
+
+    if (e.target.classList.contains("role-select")) {
+        const username = e.target.dataset.username;
+        const role = e.target.value;
+
+        console.log("update role:", username, role);
+        // call API update role
+    }
+
+    if (e.target.classList.contains("unit-select")) {
+        const username = e.target.dataset.username;
+        const unit = e.target.value;
+
+        console.log("update unit:", username, unit);
+        // call API update unit
+    }
+
+});
+
+        } catch (err) {
+            console.error("Search API error:", err);
+        }
+    } else {
+        // 🔥 ถ้ากลับมาเจอข้อมูลใน table → ลบ search result ออก
+        const old = tbody.querySelector(".search-result-row");
+        if (old) old.remove();
+    }
+});
+
+    //===============================
+// UNIT CHANGE (FIXED)
+//===============================
+document.querySelectorAll(".unit-select").forEach(select => {
+
+  select.addEventListener("change", () => {
+
+    const id = select.dataset.id;        // ใช้ user id
+    const newUnit = select.value;
+    const oldUnit = select.dataset.old;
+
+    openModal(
+      "Change unit for user ID " + id + " ?",
+      async () => {
+
+        try {
+
+          const res = await fetch("/app4/users/update-unit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              id: id,
+              id_unit: newUnit || null
+            })
+          });
+
+          const result = await res.json();
+
+          if (!res.ok || result.success === false) {
+            throw new Error(result.message || "Update failed");
+          }
+
+          // update old value
+          select.dataset.old = newUnit;
+
+        } catch (err) {
+
+          console.error("Update unit error:", err);
+
+          // revert select
+          select.value = oldUnit;
+
+        }
+
+      }
+    );
+
+    cancelBtn.onclick = () => {
+
+      select.value = oldUnit;
+      closeModal();
+
+    };
+
+  });
+
+});
+//===============================
+// Load units into all unit-select
+//===============================
+
+async function loadUnits() {
+
+  try {
+
+    const res = await fetch("/app4/units", {
+      credentials: "same-origin"
+    });
+
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    const result = await res.json();
+
+    if (!result.success) return;
+
+    const selects = document.querySelectorAll(".unit-select");
+
+    selects.forEach(select => {
+
+      const current = select.dataset.old;
+
+      select.innerHTML = "";
+
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = "-- Select Unit --";
+      select.appendChild(first);
+
+      result.data.forEach(unit => {
+
+        const option = document.createElement("option");
+
+        option.value = unit.id_unit;
+        option.textContent = unit.unit;
+
+        if (String(unit.id_unit) === String(current)) {
+          option.selected = true;
+        }
+
+        select.appendChild(option);
+
+      });
+
+    });
+
+  } catch (err) {
+
+    console.error("Load units error:", err);
+
+  }
+
+}
+
+
+loadUnits();
+
+});
+
+
+//===============================
+// USER SEARCH FUNCTION (ORIGINAL)
+//===============================
+function filterUsers() {
+  const input = document.getElementById("userSearch");
+  const keyword = input.value.toLowerCase();
+
+  const rows = document.querySelectorAll(".user-row");
+
+  rows.forEach(row => {
+    const username = (row.dataset.username || "").toLowerCase();
+
+    if (username.includes(keyword)) {
+      row.style.display = "";
+    } else {
+      row.style.display = "none";
+    }
+  });
+}
+
+</script>
